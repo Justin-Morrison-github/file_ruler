@@ -1,0 +1,13 @@
+[package]
+name = "organizer-gui"
+version = "0.1.0"
+edition.workspace = true
+
+[[bin]]
+name = "organizer-gui"
+path = "ui.rs"
+
+[dependencies]
+organizer-core = { path = "../../crates/core" }
+eframe = "0.38.0"
+anyhow = "1.0.105"
