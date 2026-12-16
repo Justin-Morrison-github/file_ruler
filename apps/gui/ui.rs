@@ -234,6 +234,7 @@ impl App {
                 });
 
                 ui.separator();
+                ui.spacing_mut().item_spacing.y = 0.0;
 
                 for page in Page::ALL {
                     let selected = self.active_page == page;
