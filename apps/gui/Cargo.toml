@@ -11,3 +11,4 @@ path = "ui.rs"
 organizer-core = { path = "../../crates/core" }
 eframe = "0.38.0"
 anyhow = "1.0.105"
+egui-file-dialog = "0.17.0"

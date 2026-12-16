@@ -1,7 +1,7 @@
 use anyhow::{Context, Result};
 use chrono::NaiveDate;
 use directories::ProjectDirs;
-use serde::{Deserialize, Serialize};
+use serde::{Deserialize, Serialize, de};
 use std::{
     fs::{self, File},
     io::{self, BufReader, Read, Write},
@@ -10,25 +10,88 @@ use std::{
 use tempfile::NamedTempFile;
 
 const MAX_DEPTH: usize = 3;
-struct FileNamingTemplate {
+pub struct FileNamingTemplate {
     tag: String,
     subtag: Option<String>,
     subsubtag: Option<String>,
     description: String,
-    date: NaiveDate,
+    date: Option<NaiveDate>,
+    pub edit: bool,
+    builder: TemplateStringBuilder
 }
+
+struct TemplateStringBuilder {
+    parts: String
+}
+
+impl TemplateStringBuilder {
+    fn new() -> Self {
+        TemplateStringBuilder { parts: String::new() }
+    }
+
+    fn push(&mut self, part: &String, suffix: &str) {
+        self.parts.push_str(part);
+        self.parts.push_str(suffix);
+    }
+    
+    fn clear(&mut self) {
+        self.parts.clear();
+    }
+
+    fn to_string(&self) -> String {
+        self.parts.clone()
+    }
+}
+
+impl FileNamingTemplate {
+    pub fn new() -> Self {
+        FileNamingTemplate { tag: String::new(), subtag: None, subsubtag: None, description: String::new(), date: None, edit: true, builder: TemplateStringBuilder::new() }
+    }
+
+    pub fn to_string(&mut self) -> String {
+        self.builder.clear();
+        self.builder.push(&self.tag, "_");
+        if let Some(subtag) = &self.subtag {
+            self.builder.push(&subtag, "_");
+        }
+
+        self.builder.to_string()
+    }
+
+    pub fn toggle_editing(&mut self) {
+        self.edit = !self.edit;
+    }
+}
+
 
 #[derive(Deserialize, Serialize, Debug)]
 pub struct Rule {
     pub enabled: bool,
+    pub to: Option<PathBuf>
 }
 
 impl Rule {
     pub fn new(enabled: bool) -> Self {
         Self {
             enabled,
+            to: None
         }
     }
+
+    pub fn format_to(&self) -> String {
+        let Some(path) = self.to.as_deref() else {
+            return "Pick Destination".to_owned();
+        };
+
+        if let Some(home) = std::env::home_dir()
+            && let Ok(relative) = path.strip_prefix(home)
+        {
+            return Path::new("~").join(relative).display().to_string();
+        }
+
+        path.display().to_string()
+    }
+
 }
 
 pub struct RuleHandler {

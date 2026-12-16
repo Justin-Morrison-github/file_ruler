@@ -1,10 +1,16 @@
 use std::fmt;
+use std::path::PathBuf;
 
-use eframe::egui::{self, Align, CentralPanel, Layout, Panel, Response, Ui, Widget};
+use eframe::egui::{self, Align, Button, CentralPanel, Layout, Margin, Panel, Response, RichText, Stroke, Ui, Widget};
 use eframe::{App as EframeApp, Frame, NativeOptions, Result as EframeResult, run_native};
 
-use organizer_core::rules::{Rule, RuleHandler};
+use organizer_core::rules::{Rule, RuleHandler, FileNamingTemplate};
 use anyhow::{Context, Result};
+use egui_file_dialog::FileDialog;
+
+use crate::style::{H1, H2, Style};
+
+mod style;
 
 #[derive(Default, PartialEq, Clone, Copy)]
 enum Page {
@@ -29,17 +35,52 @@ impl Page {
     const ALL: [Page; 3] = [Page::Rules, Page::History, Page::Settings];
 }
 
+struct FilePicker {
+    dialog: FileDialog,
+}
+
+impl FilePicker {
+    fn new() -> Self {
+        Self {
+            dialog: FileDialog::new(),
+        }
+    }
+}
+
+struct Settings {
+    style: Style
+}
+
+impl Default for Settings {
+    fn default() -> Self {
+        Self {style: Style::default()}
+    }
+}
+
 struct App {
     rule_handler: RuleHandler,
-    active_page: Page
+    rule_templates: Vec<FileNamingTemplate>,
+    active_page: Page,
+    file_picker: FilePicker,
+    settings: Settings,
+    nav_bar_collapsed: bool
 }
 
 impl App {
     fn new() -> Result<Self> {
         let rule_handler = RuleHandler::new()?;
+        let rule_templates = rule_handler
+            .rules
+            .iter()
+            .map(|_| FileNamingTemplate::new())
+            .collect();
         Ok(Self {
             rule_handler,
-            active_page: Page::Rules
+            rule_templates,
+            active_page: Page::Rules,
+            file_picker: FilePicker::new(),
+            settings: Settings::default(),
+            nav_bar_collapsed: false
         })
     }
 }
@@ -69,31 +110,96 @@ impl Widget for RuleEnableWidget<'_> {
 
 struct RuleTemplateWidget<'a> {
     rule: &'a mut Rule,
+    file_picker: &'a mut FilePicker,
+    template: &'a mut FileNamingTemplate,
 }
 
 impl<'a> RuleTemplateWidget<'a> {
-    fn new(rule: &'a mut Rule) -> Self {
-        Self { rule }
+    fn new(
+        rule: &'a mut Rule,
+        file_picker: &'a mut FilePicker,
+        template: &'a mut FileNamingTemplate,
+    ) -> Self {
+        Self {
+            rule,
+            file_picker,
+            template,
+        }
     }
 }
+
+
+struct Tag {
+    text: String
+}
+
 
 impl Widget for RuleTemplateWidget<'_> {
     fn ui(self, ui: &mut Ui) -> Response {
         let mut selected = Page::Rules;
 
-        ui.horizontal(|ui| {
-            let mut text = String::new();
-            let r1 = ui.text_edit_singleline(&mut text);
+        ui.vertical(|ui| {
+            let edit_label = if self.template.edit { "Done" } else { "Edit" };
+            if ui.button(edit_label).clicked() {
+                self.template.toggle_editing();
+            }
 
-            let mut text2 = String::new();
-            let combo_box = egui::ComboBox::from_label("Test").selected_text(selected.to_string()).show_ui(ui, |ui| {
-                  for page in Page::ALL {
-                    ui.selectable_value(&mut selected, page, page.to_string());
+            let a = ui.horizontal(|ui| {
+                if self.template.edit {
+                    ui.label(RichText::new("Pattern").heading().size(16.0).strong());
+                    let mut text = String::new();
+                    let r1 = ui.text_edit_singleline(&mut text);
+
+                    ui.label("Tag");
+                    egui::ComboBox::from_id_salt("Tag").selected_text(selected.to_string()).show_ui(ui, |ui| {
+                        for page in Page::ALL {
+                            ui.selectable_value(&mut selected, page, page.to_string());
+                        }
+                    });
+
+                    ui.label("Sub Tag");
+                    egui::ComboBox::from_id_salt("Sub Tag").selected_text(selected.to_string()).show_ui(ui, |ui| {
+                        for page in Page::ALL {
+                            ui.selectable_value(&mut selected, page, page.to_string());
+                        }
+                    });
+
+                    ui.label("Sub (x2) Tag");
+                    egui::ComboBox::from_id_salt("Sub (x2) Tag").selected_text(selected.to_string()).show_ui(ui, |ui| {
+                        for page in Page::ALL {
+                            ui.selectable_value(&mut selected, page, page.to_string());
+                        }
+                    });
+                    r1 
+                } else {
+                    let r = ui.label(RichText::new("From: ").heading().size(16.0).strong());
+                    let text = self.template.to_string();
+                    ui.label(text);
+                    r
                 }
+            }).inner;
+
+            ui.horizontal(|ui| {
+                ui.label(RichText::new("Destination").heading().size(16.0).strong());
+
+                self.file_picker.dialog.update(ui);
+
+                if let Some(file) = self.file_picker.dialog.take_picked() {
+                    self.rule.to = Some(file);
+                }
+
+                let button = ui.button(self.rule.format_to());
+                if button.clicked() {
+                    self.file_picker.dialog.pick_directory();
+                }
+
             });
-            r1 
-        })
-        .inner
+
+            a
+
+        }).inner
+
+        
     }
 }
 
@@ -110,17 +216,45 @@ impl App {
     }
 
     fn nav_siderbar(&mut self, ui: &mut Ui) {
-        Panel::left("sidebar").default_size(160.0).show(ui, |ui| {
+        let sidebar_frame = egui::Frame::side_top_panel(ui.style())
+            .inner_margin(Margin::ZERO)
+            .outer_margin(Margin::ZERO)
+            .stroke(Stroke::NONE);
+
+        let sidebar_size = if self.nav_bar_collapsed {80.0} else {160.0};
+        let sidebar = Panel::left("sidebar").exact_size(sidebar_size).frame(sidebar_frame).show_separator_line(false).show(ui, |ui| {
             ui.vertical(|ui| {
-                ui.heading("Navigation");
+                ui.horizontal(|ui| {
+                    ui.heading(if self.nav_bar_collapsed {"Nav"} else {"Navigation"});
+                    let collapse_text: &str = if self.nav_bar_collapsed {">>"} else {"<<"};
+                    let collapse = ui.button(collapse_text);
+                    if collapse.clicked() {
+                        self.nav_bar_collapsed = !self.nav_bar_collapsed;
+                    }
+                });
+
                 ui.separator();
 
                 for page in Page::ALL {
-                    ui.selectable_value(&mut self.active_page, page, page.to_string());
+                    let selected = self.active_page == page;
+                    let mut button = Button::selectable(selected, page.to_string()).corner_radius(0).min_size(egui::vec2(ui.available_width(), 36.0));
+
+                    if selected {
+                        button = button.fill(self.settings.style.main_color);
+                    }
+
+                    if ui.add(button).clicked() {
+                        self.active_page = page;
+                    }
                 }
-                
             })
         });
+
+        let border = Stroke::new(2.0, self.settings.style.main_color);
+        let rect = sidebar.response.rect;
+        let x = rect.right() - border.width / 2.0;
+
+        ui.painter().vline(x, rect.y_range(), border);
     }
 
     fn rules_page(&mut self, ui: &mut Ui) {
@@ -137,14 +271,20 @@ impl App {
             let mut dirty: bool = false;
             
             ui.separator();
-            for rule in self.rule_handler.rules.iter_mut() {
+            for (rule, template) in self.rule_handler.rules.iter_mut().zip(&mut self.rule_templates) {
                 dirty |= ui.add(RuleEnableWidget::new(rule)).changed();
-                let response =  ui.add(RuleTemplateWidget::new(rule));
+                let response = ui.add(RuleTemplateWidget::new(rule, &mut self.file_picker, template));
                 ui.separator();
                 if response.changed() {
                     println!("Changed");
                 }
             }
+
+            let text = match self.rule_handler.to_string() {
+                Ok(text) => text,
+                Err(err) => format!("Could not save rules: {err:#}"),
+            };
+            ui.label(text);
             
             if dirty {
                 if let Err(err) = self.rule_handler.save() {
@@ -159,12 +299,19 @@ impl App {
     }
 
     fn settings_page(&mut self, ui: &mut Ui) {
-        ui.heading("Settings"); 
-        let text = match self.rule_handler.to_string() {
-            Ok(text) => text,
-            Err(err) => format!("Could not save rules: {err:#}"),
-        };
-        ui.label(text);
+        ui.add(H1::new("Settings"));
+        ui.separator();
+        ui.add(H2::new("Style"));
+        ui.horizontal(|ui| {
+            ui.label("Main Color");
+
+            if ui.color_edit_button_srgba(&mut self.settings.style.main_color).changed()
+            {
+                // React to color changes here
+                println!("Changed main_color to {:?}", self.settings.style.main_color);
+            }
+        });
+        ui.separator();
     }
 
     fn page_content(&mut self, ui: &mut Ui) {
@@ -180,16 +327,22 @@ impl App {
 
 impl EframeApp for App {
     fn ui(&mut self, ui: &mut Ui, _frame: &mut Frame) {
-        Self::header(ui);
+        // Self::header(ui);
         self.nav_siderbar(ui);
         self.page_content(ui);
     }
 }
 
 fn main() -> Result<EframeResult> {
+
+    let options = eframe::NativeOptions {
+        viewport: egui::ViewportBuilder::default().with_inner_size([1200.0, 600.0]),
+        ..Default::default()
+    };
+
     Ok(run_native(
-        "File Organizer",
-        NativeOptions::default(),
+        "File Organizer", 
+        options,
         Box::new(|_cc| Ok(Box::new(App::new()?))),
     ))
 }
