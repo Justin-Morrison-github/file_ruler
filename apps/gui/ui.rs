@@ -221,7 +221,7 @@ impl App {
             .outer_margin(Margin::ZERO)
             .stroke(Stroke::NONE);
 
-        let sidebar_size = if self.nav_bar_collapsed {80.0} else {160.0};
+        let sidebar_size = if self.nav_bar_collapsed {0.0} else {160.0};
         let sidebar = Panel::left("sidebar").exact_size(sidebar_size).frame(sidebar_frame).show_separator_line(false).show(ui, |ui| {
             ui.vertical(|ui| {
                 ui.horizontal(|ui| {
@@ -259,7 +259,15 @@ impl App {
 
     fn rules_page(&mut self, ui: &mut Ui) {
         ui.with_layout(Layout::top_down_justified(Align::LEFT), |ui| { 
-            ui.heading("Organization Rules");
+            ui.horizontal(|ui| {
+                if self.nav_bar_collapsed {
+                    if ui.button(">>").clicked() {
+                        self.nav_bar_collapsed = !self.nav_bar_collapsed;
+                    }
+                }
+    
+                ui.add(H1::new("Rules"));
+            });
             ui.add_space(8.0);
             ui.horizontal(|ui| {
                 ui.label("Rule");
@@ -295,11 +303,27 @@ impl App {
     }
 
     fn history_page(&mut self, ui: &mut Ui) {
-        ui.heading("History"); 
+        ui.horizontal(|ui| {
+            if self.nav_bar_collapsed {
+                if ui.button(">>").clicked() {
+                    self.nav_bar_collapsed = !self.nav_bar_collapsed;
+                }
+            }
+
+            ui.add(H1::new("History"));
+        });
     }
 
     fn settings_page(&mut self, ui: &mut Ui) {
-        ui.add(H1::new("Settings"));
+        ui.horizontal(|ui| {
+            if self.nav_bar_collapsed {
+                if ui.button(">>").clicked() {
+                    self.nav_bar_collapsed = !self.nav_bar_collapsed;
+                }
+            }
+
+            ui.add(H1::new("Settings"));
+        });
         ui.separator();
         ui.add(H2::new("Style"));
         ui.horizontal(|ui| {
