@@ -1,14 +1,16 @@
 use std::fmt;
 use std::path::PathBuf;
 
-use eframe::egui::{self, Align, Button, CentralPanel, Layout, Margin, Panel, Response, RichText, Stroke, Ui, Widget};
+use eframe::egui::{self, Align, Button, CentralPanel, Layout, Margin, Panel, Response, RichText, Stroke, Ui, Widget, vec2};
 use eframe::{App as EframeApp, Frame, NativeOptions, Result as EframeResult, run_native};
 
 use organizer_core::rules::{Rule, RuleHandler, FileNamingTemplate};
+use organizer_core::history::{self, History, HistoryItem};
 use anyhow::{Context, Result};
 use egui_file_dialog::FileDialog;
+use egui_extras::{Column, TableBuilder};
 
-use crate::style::{H1, H2, Style};
+use crate::style::{H1, H2, SimpleButton, Style};
 
 mod style;
 
@@ -63,7 +65,8 @@ struct App {
     active_page: Page,
     file_picker: FilePicker,
     settings: Settings,
-    nav_bar_collapsed: bool
+    nav_bar_collapsed: bool,
+    history: History,
 }
 
 impl App {
@@ -80,7 +83,8 @@ impl App {
             active_page: Page::Rules,
             file_picker: FilePicker::new(),
             settings: Settings::default(),
-            nav_bar_collapsed: false
+            nav_bar_collapsed: false,
+            history: History::new(),
         })
     }
 }
@@ -294,7 +298,7 @@ impl App {
                 Err(err) => format!("Could not save rules: {err:#}"),
             };
             ui.label(text);
-            
+
             if dirty {
                 if let Err(err) = self.rule_handler.save() {
                     eprintln!("Could not save rules: {err:#}");
@@ -310,8 +314,56 @@ impl App {
                     self.nav_bar_collapsed = !self.nav_bar_collapsed;
                 }
             }
+             
+            ui.vertical(|ui| {
+                ui.add(H1::new("History"));
+               
+                let undo = ui.add_visible(self.history.num_items_selected > 0,  SimpleButton::new("Undo", &self.settings.style));
+                if undo.clicked() {
+                    for item in &self.history.items{
+                        if item.selected {
+                            println!("  Undoing {}", item.id);
+                        }
+                    }
+                }
 
-            ui.add(H1::new("History"));
+                TableBuilder::new(ui)
+                    .id_salt("my_table")
+                    .sense(egui::Sense::click())
+                    .column(Column::initial(80.0).clip(true))
+                    .column(Column::initial(130.0).clip(true))
+                    .column(Column::remainder())
+                    .header(24.0, |mut header| {
+                        header.col(|ui| { ui.heading("Select"); });
+                        header.col(|ui| { ui.heading("ID"); });
+                        header.col(|ui| { ui.heading("Run Hash"); });
+                    })
+                    .body(|mut body| {
+                        body.rows(24.0, self.history.items.len(), |mut row| {
+                            let item: &mut HistoryItem = &mut self.history.items[row.index()];
+                            let was_selected = item.selected;
+                            row.set_selected(item.selected);
+
+                            
+                            if row.index() == 0 {
+                                row.set_overline(true);
+                            }
+                            row.col(|ui| { 
+                                ui.checkbox(&mut item.selected, "");
+                            });
+                            row.col(|ui| { ui.label(&item.id); });
+                            row.col(|ui| { ui.label(&item.run_hash); });
+
+                            if row.response().clicked() {
+                                item.selected = !item.selected;
+                            }
+
+                            if item.selected != was_selected {
+                                self.history.num_items_selected += if item.selected { 1 } else { -1 };
+                            }
+                    });
+                });
+            })
         });
     }
 
