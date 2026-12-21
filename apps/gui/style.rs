@@ -1,4 +1,4 @@
-use eframe::egui::{self, Button, Color32, CornerRadius, Frame, Margin, Response, RichText, Stroke, Ui, Widget, vec2};
+use eframe::egui::{Button, Color32, CornerRadius, Frame, Margin, Response, RichText, Ui, Widget, vec2};
 
 pub struct Style {
     pub main_color: Color32,
@@ -15,22 +15,6 @@ impl Default for Style {
             corner_radius: CornerRadius { nw: 8, ne: 8, sw: 8, se: 8 }
         }
     }
-}
-
-pub struct Heading {
-    text: String
-}
-
-impl Heading {
-    pub fn new(text: &str) -> Self {
-        Self { text: text.to_owned() }
-    }
-}
-
-impl Widget for Heading {
-    fn ui(self, ui: &mut Ui) -> Response {
-        ui.label(RichText::new(&self.text).heading().size(16.0).strong())
-    }   
 }
 
 pub struct H1 {

@@ -1,12 +1,11 @@
 use std::fmt;
-use std::path::PathBuf;
 
-use eframe::egui::{self, Align, Button, CentralPanel, Layout, Margin, Panel, Response, RichText, Stroke, Ui, Widget, vec2};
-use eframe::{App as EframeApp, Frame, NativeOptions, Result as EframeResult, run_native};
+use eframe::egui::{self, Align, Button, CentralPanel, Layout, Margin, Panel, Response, RichText, Stroke, Ui, Widget};
+use eframe::{App as EframeApp, Frame, Result as EframeResult, run_native};
 
 use organizer_core::rules::{Rule, RuleHandler, FileNamingTemplate};
-use organizer_core::history::{self, History, HistoryItem};
-use anyhow::{Context, Result};
+use organizer_core::history::{History, HistoryItem};
+use anyhow::{Result};
 use egui_file_dialog::FileDialog;
 use egui_extras::{Column, TableBuilder};
 
@@ -84,7 +83,7 @@ impl App {
             file_picker: FilePicker::new(),
             settings: Settings::default(),
             nav_bar_collapsed: false,
-            history: History::new(),
+            history: History::new()?,
         })
     }
 }
@@ -131,12 +130,6 @@ impl<'a> RuleTemplateWidget<'a> {
         }
     }
 }
-
-
-struct Tag {
-    text: String
-}
-
 
 impl Widget for RuleTemplateWidget<'_> {
     fn ui(self, ui: &mut Ui) -> Response {
@@ -208,16 +201,16 @@ impl Widget for RuleTemplateWidget<'_> {
 }
 
 impl App {
-    fn header(ui: &mut Ui) {
-        Panel::top("header").show(ui, |ui| {
-            ui.horizontal(|ui| {
-                ui.heading("Test");
-                ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                    ui.label("Label");
-                })
-            })
-        });
-    }
+    // fn header(ui: &mut Ui) {
+    //     Panel::top("header").show(ui, |ui| {
+    //         ui.horizontal(|ui| {
+    //             ui.heading("Test");
+    //             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+    //                 ui.label("Label");
+    //             })
+    //         })
+    //     });
+    // }
 
     fn nav_siderbar(&mut self, ui: &mut Ui) {
         let sidebar_frame = egui::Frame::side_top_panel(ui.style())
@@ -320,25 +313,42 @@ impl App {
                
                 let undo = ui.add_visible(self.history.num_items_selected > 0,  SimpleButton::new("Undo", &self.settings.style));
                 if undo.clicked() {
-                    for item in &self.history.items{
-                        if item.selected {
-                            println!("  Undoing {}", item.id);
+                    self.history.items.retain_mut(|item| {
+                        if !item.selected {
+                            return true;
                         }
+
+                        match item.undo() {
+                            Ok(()) => false,
+                            Err(err) => {
+                                eprintln!("Could not undo {}: {err:#}", item.id);
+                                true
+                            }
+                        }
+                    });
+                    match self.history.write() {
+                        Ok(()) => (),
+                        Err(err) => eprintln!("Could not save history: {err:#}")
                     }
+                    self.history.num_items_selected = self.history.items.iter().filter(|x| x.selected).count();
                 }
 
                 TableBuilder::new(ui)
                     .id_salt("my_table")
                     .sense(egui::Sense::click())
-                    .column(Column::initial(80.0).clip(true))
+                    .column(Column::initial(50.0).clip(true))
+                    .column(Column::initial(100.0).clip(true))
+                    .column(Column::initial(130.0).clip(true))
                     .column(Column::initial(130.0).clip(true))
                     .column(Column::remainder())
                     .header(24.0, |mut header| {
-                        header.col(|ui| { ui.heading("Select"); });
+                        header.col(|ui| { ui.heading(""); });
+                        header.col(|ui| { ui.heading("Time"); });
+                        header.col(|ui| { ui.heading("Date"); });
                         header.col(|ui| { ui.heading("ID"); });
                         header.col(|ui| { ui.heading("Run Hash"); });
                     })
-                    .body(|mut body| {
+                    .body(|body| {
                         body.rows(24.0, self.history.items.len(), |mut row| {
                             let item: &mut HistoryItem = &mut self.history.items[row.index()];
                             let was_selected = item.selected;
@@ -348,9 +358,12 @@ impl App {
                             if row.index() == 0 {
                                 row.set_overline(true);
                             }
+
                             row.col(|ui| { 
                                 ui.checkbox(&mut item.selected, "");
                             });
+                            row.col(|ui| { ui.label(&item.format_time()); });
+                            row.col(|ui| { ui.label(&item.format_date()); });
                             row.col(|ui| { ui.label(&item.id); });
                             row.col(|ui| { ui.label(&item.run_hash); });
 
@@ -359,7 +372,11 @@ impl App {
                             }
 
                             if item.selected != was_selected {
-                                self.history.num_items_selected += if item.selected { 1 } else { -1 };
+                                if item.selected {
+                                    self.history.num_items_selected = self.history.num_items_selected.saturating_add(1);
+                                } else {
+                                    self.history.num_items_selected = self.history.num_items_selected.saturating_sub(1);
+                                }
                             }
                     });
                 });

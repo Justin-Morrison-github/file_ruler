@@ -1,10 +1,9 @@
 
 use criterion::{
-    black_box, criterion_group, criterion_main,
+    criterion_group, criterion_main,
     BatchSize, BenchmarkId, Criterion, Throughput,
 };
 use std::fs;
-use std::io::Write;
 use tempfile::tempdir;
 
 fn benchmark_file_operations(c: &mut Criterion) {
@@ -32,8 +31,8 @@ fn benchmark_file_operations(c: &mut Criterion) {
             &src,
             |b, src| {
                 b.iter(|| {
-                    let contents = fs::read(black_box(src)).unwrap();
-                    black_box(contents);
+                    let contents = fs::read(std::hint::black_box(src)).unwrap();
+                    std::hint::black_box(contents);
                 });
             },
         );
@@ -47,7 +46,7 @@ fn benchmark_file_operations(c: &mut Criterion) {
                     || tempdir().unwrap(),
                     |dir| {
                         let dst = dir.path().join("output.bin");
-                        fs::write(dst, black_box(data)).unwrap();
+                        fs::write(dst, std::hint::black_box(data)).unwrap();
                     },
                     BatchSize::SmallInput,
                 );

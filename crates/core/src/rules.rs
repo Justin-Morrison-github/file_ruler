@@ -1,7 +1,7 @@
 use anyhow::{Context, Result};
 use chrono::NaiveDate;
 use directories::ProjectDirs;
-use serde::{Deserialize, Serialize, de};
+use serde::{Deserialize, Serialize};
 use std::{
     fs::{self, File},
     io::{self, BufReader, Read, Write},
@@ -9,7 +9,7 @@ use std::{
 };
 use tempfile::NamedTempFile;
 
-const MAX_DEPTH: usize = 3;
+// const MAX_DEPTH: usize = 3;
 pub struct FileNamingTemplate {
     tag: String,
     subtag: Option<String>,
