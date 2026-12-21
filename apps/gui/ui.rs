@@ -1,10 +1,12 @@
 use std::fmt;
+use std::path::PathBuf;
 
 use eframe::egui::{self, Align, Button, CentralPanel, Layout, Margin, Panel, Response, RichText, Stroke, Ui, Widget};
 use eframe::{App as EframeApp, Frame, Result as EframeResult, run_native};
 
 use organizer_core::rules::{Rule, RuleHandler, FileNamingTemplate};
 use organizer_core::history::{History, HistoryItem};
+use organizer_core::settings::{Settings};
 use anyhow::{Result};
 use egui_file_dialog::FileDialog;
 use egui_extras::{Column, TableBuilder};
@@ -48,15 +50,6 @@ impl FilePicker {
     }
 }
 
-struct Settings {
-    style: Style
-}
-
-impl Default for Settings {
-    fn default() -> Self {
-        Self {style: Style::default()}
-    }
-}
 
 struct App {
     rule_handler: RuleHandler,
@@ -64,13 +57,15 @@ struct App {
     active_page: Page,
     file_picker: FilePicker,
     settings: Settings,
+    style: Style,
     nav_bar_collapsed: bool,
     history: History,
 }
 
 impl App {
     fn new() -> Result<Self> {
-        let rule_handler = RuleHandler::new()?;
+        let settings = Settings::default();
+        let rule_handler = RuleHandler::new(&settings)?;
         let rule_templates = rule_handler
             .rules
             .iter()
@@ -82,6 +77,7 @@ impl App {
             active_page: Page::Rules,
             file_picker: FilePicker::new(),
             settings: Settings::default(),
+            style: Style::default(),
             nav_bar_collapsed: false,
             history: History::new()?,
         })
@@ -238,7 +234,7 @@ impl App {
                     let mut button = Button::selectable(selected, page.to_string()).corner_radius(0).min_size(egui::vec2(ui.available_width(), 36.0));
 
                     if selected {
-                        button = button.fill(self.settings.style.main_color);
+                        button = button.fill(self.style.main_color);
                     }
 
                     if ui.add(button).clicked() {
@@ -248,7 +244,7 @@ impl App {
             })
         });
 
-        let border = Stroke::new(2.0, self.settings.style.main_color);
+        let border = Stroke::new(2.0, self.style.main_color);
         let rect = sidebar.response.rect;
         let x = rect.right() - border.width / 2.0;
 
@@ -311,7 +307,7 @@ impl App {
             ui.vertical(|ui| {
                 ui.add(H1::new("History"));
                
-                let undo = ui.add_visible(self.history.num_items_selected > 0,  SimpleButton::new("Undo", &self.settings.style));
+                let undo = ui.add_visible(self.history.num_items_selected > 0,  SimpleButton::new("Undo", &self.style));
                 if undo.clicked() {
                     self.history.items.retain_mut(|item| {
                         if !item.selected {
@@ -394,18 +390,26 @@ impl App {
 
             ui.add(H1::new("Settings"));
         });
-        ui.separator();
+
+        ui.horizontal(|ui: &mut Ui| {
+            ui.label("Version");
+            ui.label(self.settings.version.to_string());
+        });
+
+        ui.add_space(16.0);
         ui.add(H2::new("Style"));
+        ui.separator();
         ui.horizontal(|ui| {
             ui.label("Main Color");
 
-            if ui.color_edit_button_srgba(&mut self.settings.style.main_color).changed()
+            if ui.color_edit_button_srgba(&mut self.style.main_color).changed()
             {
                 // React to color changes here
-                println!("Changed main_color to {:?}", self.settings.style.main_color);
+                println!("Changed main_color to {:?}", self.style.main_color);
             }
         });
-        ui.separator();
+
+       
     }
 
     fn page_content(&mut self, ui: &mut Ui) {

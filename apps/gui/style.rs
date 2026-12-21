@@ -29,7 +29,7 @@ impl H1 {
 
 impl Widget for H1 {
     fn ui(self, ui: &mut Ui) -> Response {
-        Frame::NONE.inner_margin(Margin::ZERO).outer_margin(Margin {bottom: 8, ..Margin::ZERO}).show(ui, |ui| { 
+        Frame::NONE.inner_margin(Margin::ZERO).outer_margin(Margin {bottom: 4, ..Margin::ZERO}).show(ui, |ui| { 
             ui.label(RichText::new(&self.text).heading().size(22.0).strong())
         }).inner
     }   

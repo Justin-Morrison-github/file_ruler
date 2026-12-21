@@ -9,6 +9,8 @@ use std::{
 };
 use tempfile::NamedTempFile;
 
+use crate::settings::Settings;
+
 // const MAX_DEPTH: usize = 3;
 pub struct FileNamingTemplate {
     tag: String,
@@ -96,29 +98,24 @@ impl Rule {
 
 pub struct RuleHandler {
     pub rules: Vec<Rule>,
-    project_dirs: ProjectDirs
+    rules_path: PathBuf
 }
 
 impl RuleHandler {
     const STORE_FILENAME: &str = "rules.json";
 
-    pub fn new() -> Result<Self> {
-        let project_dirs = ProjectDirs::from("", "", "FileRuler").unwrap();
+    pub fn new(settings: &Settings) -> Result<Self> {
         let mut handler = RuleHandler { 
             rules: vec![], 
-            project_dirs,
+            rules_path: settings.project_dirs.config_dir().join(RuleHandler::STORE_FILENAME)
         };
 
         handler.load()?;
         Ok(handler)
     }
 
-    fn rules_path(&self) -> PathBuf {
-        self.project_dirs.config_dir().join(RuleHandler::STORE_FILENAME)
-    }
-
     pub fn to_string(&self) -> Result<String>{
-        let file = File::open(self.rules_path())?;
+        let file = File::open(&self.rules_path)?;
         let mut json = String::new();
 
         BufReader::new(file).read_to_string(&mut json)?;
@@ -158,13 +155,13 @@ impl RuleHandler {
     }
 
     pub fn load(&mut self) -> Result<()> {
-        let store_path = self.rules_path();
+        let store_path = &self.rules_path;
         self.rules = self._read_store(&store_path)?;
         Ok(())
     }
 
     pub fn save(&self) -> Result<()> {
-        let store_path = self.rules_path();
+        let store_path = &self.rules_path;
         self._write_store(&store_path)?;
         Ok(())
     }
