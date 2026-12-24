@@ -1,11 +1,8 @@
 use anyhow::{Context, Result};
 use chrono::NaiveDate;
-use directories::ProjectDirs;
 use serde::{Deserialize, Serialize};
 use std::{
-    fs::{self, File},
-    io::{self, BufReader, Read, Write},
-    path::{Path, PathBuf},
+    fs::{self, File, OpenOptions}, io::{self, BufReader, Read, Write}, path::{Path, PathBuf},
 };
 use tempfile::NamedTempFile;
 
@@ -20,6 +17,64 @@ pub struct FileNamingTemplate {
     date: Option<NaiveDate>,
     pub edit: bool,
     builder: TemplateStringBuilder
+}
+
+#[derive(Debug, Deserialize, Serialize)]
+pub struct MappingItem {
+    text: String,
+    path: PathBuf
+}
+
+impl MappingItem {
+    pub fn new(text: &str, path: PathBuf) -> Self {
+        MappingItem { text: text.to_owned(), path }
+    }
+}
+
+#[derive(Debug)]
+pub struct Mapping {
+    items: Vec<MappingItem>,
+    path: PathBuf
+}
+
+const MAPPING_FILE: &str = "mapping";
+
+impl Mapping {
+    pub fn new(settings: &Settings) -> Self {
+        Mapping { 
+            items: vec![],
+            path: settings.project_dirs.config_dir().join(MAPPING_FILE)
+        }
+    }
+
+    pub fn write(&self) -> Result<()> {
+        println!("{:?}", self.path);
+
+        
+        if self.path.parent().is_none() {
+            println!("parent does not exist: {:?}", self.path);
+            anyhow::bail!("parent does not exist: {:?}", self.path);
+        }
+
+        fs::create_dir_all(self.path.parent().unwrap())?;
+        OpenOptions::new().append(true).create(true).open(&self.path)?;
+
+        let bytes: Vec<u8> = postcard::to_stdvec(&self.items).unwrap();
+        fs::write(&self.path, bytes)?;
+        Ok(())
+    }
+
+    pub fn read(&mut self) -> Result<()> {
+        let bytes = fs::read(&self.path)?;
+        self.items = postcard::from_bytes(&bytes)?;
+
+        Ok(())
+    }
+
+    pub fn add(&mut self, item: MappingItem) -> Result<()> {
+        self.items.push(item);
+        self.write()
+    }
 }
 
 struct TemplateStringBuilder {

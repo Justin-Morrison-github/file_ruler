@@ -5,7 +5,7 @@ edition.workspace = true
 
 [[bin]]
 name = "organizer-core"
-path = "src/history.rs"
+path = "src/main.rs"
 
 [dependencies]
 chrono = { version = "0.4", features = ["serde"] }

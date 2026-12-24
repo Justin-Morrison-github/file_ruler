@@ -1,9 +1,11 @@
-use std::{fs::{self, OpenOptions}};
+use std::{fs::{self, OpenOptions}, path::PathBuf};
 
 use anyhow::Result;
 use chrono::{DateTime, Local};
 use rand::{RngExt, distr::Alphanumeric};
 use serde::{Deserialize, Serialize};
+
+use crate::settings::Settings;
 
 #[derive(Serialize, Deserialize, Debug, PartialEq, Clone)]
 pub struct HistoryItem {
@@ -49,41 +51,38 @@ impl HistoryItem {
 pub struct History {
     pub items: Vec<HistoryItem>,
     pub num_items_selected: usize,
+    path: PathBuf
 }
 
-const HISTORY_PATH: &str = "history/history.bin";
-const HISTORY_PARENT: &str = "history";
+const HISTORY_PATH: &str = "history";
 
 impl History {
-    pub fn new() -> Result<Self> {
-        Ok(History {
-            items: History::read()?,
-            num_items_selected: 0
-        })
+    pub fn new(settings: &Settings) -> Self {
+        History {
+            items: vec![],
+            num_items_selected: 0,
+            path: settings.project_dirs.config_dir().join(HISTORY_PATH)
+        }
     }
 
-    pub fn read() -> Result<Vec<HistoryItem>> {
-        let bytes = fs::read(History::path())?;
-        let history: Vec<HistoryItem> = postcard::from_bytes(&bytes)?;
-        Ok(history)
-    }
-
-    pub fn write(&self) -> Result<()> {
-        fs::create_dir_all(History::parent())?;
-        OpenOptions::new().append(true).create(true).open(History::path())?;
-
-        let bytes: Vec<u8> = postcard::to_stdvec(&self.items).unwrap();
-        fs::write(History::path(), bytes)?;
-        
+    pub fn read(&mut self) -> Result<()> {
+        let bytes = fs::read(&self.path)?;
+        self.items = postcard::from_bytes(&bytes)?;
         Ok(())
     }
 
-    pub fn path() -> &'static str {
-        HISTORY_PATH
-    }
+    pub fn write(&self) -> Result<()> {
+        if self.path.parent().is_none() {
+            anyhow::bail!("History parent doesn't exist: {:?}", self.path)
+        }
 
-    pub fn parent() -> &'static str {
-        HISTORY_PARENT
+        fs::create_dir_all(self.path.parent().unwrap())?;
+        OpenOptions::new().append(true).create(true).open(&self.path)?;
+
+        let bytes: Vec<u8> = postcard::to_stdvec(&self.items).unwrap();
+        fs::write(&self.path, bytes)?;
+        
+        Ok(())
     }
 
     pub fn add(&mut self, item: &HistoryItem) -> Result<()> {
@@ -97,12 +96,4 @@ impl History {
         }
         self.write()
     }
-}
-
-
-fn main() -> Result<()> {
-    let history = History::new()?;
-    println!("{history:#?}");
-
-    Ok(())
 }

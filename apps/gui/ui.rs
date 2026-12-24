@@ -71,15 +71,17 @@ impl App {
             .iter()
             .map(|_| FileNamingTemplate::new())
             .collect();
+
+        let settings = Settings::default();
         Ok(Self {
             rule_handler,
             rule_templates,
             active_page: Page::Rules,
             file_picker: FilePicker::new(),
-            settings: Settings::default(),
+            history: History::new(&settings),
+            settings,
             style: Style::default(),
             nav_bar_collapsed: false,
-            history: History::new()?,
         })
     }
 }
