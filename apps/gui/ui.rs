@@ -3,12 +3,13 @@ use std::fmt;
 use eframe::egui::{self, Align, Button, CentralPanel, Layout, Margin, Panel, Response, RichText, Stroke, Ui, Widget, vec2};
 use eframe::{App as EframeApp, Frame, Result as EframeResult, run_native};
 
-use organizer_core::rules::{FileNamingTemplate, Rule, RuleHandler, Tag, TagType};
+use organizer_core::rules::{FileNamingTemplate, Rule, RuleHandler};
 use organizer_core::history::{History, HistoryItem};
 use organizer_core::settings::{Settings};
 use anyhow::{Result};
 use egui_file_dialog::FileDialog;
 use egui_extras::{Column, TableBuilder};
+use organizer_core::tag::{Tag, TagType};
 
 use crate::style::{H1, H2, IconButton, SimpleButton, Style};
 
@@ -170,14 +171,13 @@ impl Widget for RuleWidget<'_> {
 
                                 ui.horizontal(|ui| {
                                    if ui.radio_value(&mut self.template.tag_type, TagType::New, "New").clicked() {
-                                        println!("New was clicked!");
+
                                     };
 
                                     if ui.radio_value(&mut self.template.tag_type, TagType::Existing, "Existing").changed() {
-                                        println!("Existing was clicked!");
+
                                     };
                                 });
-                                println!("{:?}", self.template.tag_type);
 
                                 ui.horizontal(|ui| {
                                     if ui.add(SimpleButton::new("Add", &self.style)).clicked() {
