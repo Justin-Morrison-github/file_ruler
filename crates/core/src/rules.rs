@@ -8,7 +8,7 @@ use tempfile::NamedTempFile;
 
 use crate::settings::Settings;
 
-// const MAX_DEPTH: usize = 3;
+const MAX_DEPTH: usize = 3;
 pub struct FileNamingTemplate {
     tag: String,
     subtag: Option<String>,
@@ -100,9 +100,13 @@ impl TemplateStringBuilder {
     }
 }
 
+pub const TAG: usize = 0;
+pub const SUB_TAG: usize = 1;
+pub const SUB_SUB_TAG: usize = 2;
+
 impl FileNamingTemplate {
     pub fn new() -> Self {
-        FileNamingTemplate { tag: String::new(), subtag: None, subsubtag: None, description: String::new(), date: None, edit: true, builder: TemplateStringBuilder::new() }
+        FileNamingTemplate { tag: String::new(), subtag: None, subsubtag: None, description: String::new(), date: None, edit: false, builder: TemplateStringBuilder::new() }
     }
 
     pub fn to_string(&mut self) -> String {
@@ -120,18 +124,35 @@ impl FileNamingTemplate {
     }
 }
 
+#[derive(Deserialize, Serialize, Debug, Clone)]
+pub struct Tag {
+    pub text: String
+}
+
+impl Tag {
+    pub fn new(text: &str) -> Self {
+        Tag { text: text.to_owned() }
+    }
+
+    pub fn enabled(&self) -> bool {
+        !self.text.is_empty()
+    }
+}
+
 
 #[derive(Deserialize, Serialize, Debug)]
 pub struct Rule {
     pub enabled: bool,
-    pub to: Option<PathBuf>
+    pub to: Option<PathBuf>,
+    pub tags: Vec<Tag>,
 }
 
 impl Rule {
     pub fn new(enabled: bool) -> Self {
         Self {
             enabled,
-            to: None
+            to: None,
+            tags: vec![Tag::new(""), Tag::new(""), Tag::new("")]
         }
     }
 
@@ -147,6 +168,10 @@ impl Rule {
         }
 
         path.display().to_string()
+    }
+
+    pub fn add_tag(&self, tag: Tag) {
+
     }
 
 }

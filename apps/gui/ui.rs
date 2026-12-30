@@ -1,17 +1,17 @@
 use std::fmt;
 use std::path::PathBuf;
 
-use eframe::egui::{self, Align, Button, CentralPanel, Layout, Margin, Panel, Response, RichText, Stroke, Ui, Widget};
+use eframe::egui::{self, Align, Button, CentralPanel, Layout, Margin, Panel, Response, RichText, Stroke, Ui, Widget, vec2};
 use eframe::{App as EframeApp, Frame, Result as EframeResult, run_native};
 
-use organizer_core::rules::{Rule, RuleHandler, FileNamingTemplate};
+use organizer_core::rules::{FileNamingTemplate, Rule, RuleHandler, Tag};
 use organizer_core::history::{History, HistoryItem};
 use organizer_core::settings::{Settings};
 use anyhow::{Result};
 use egui_file_dialog::FileDialog;
 use egui_extras::{Column, TableBuilder};
 
-use crate::style::{H1, H2, SimpleButton, Style};
+use crate::style::{H1, H2, IconButton, SimpleButton, Style};
 
 mod style;
 
@@ -99,8 +99,6 @@ impl<'a> RuleEnableWidget<'a> {
 impl Widget for RuleEnableWidget<'_> {
     fn ui(self, ui: &mut Ui) -> Response {
         ui.horizontal(|ui| {
-            ui.label("Rule name");
-            
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                 ui.checkbox(&mut self.rule.enabled, "")
             }).inner
@@ -113,6 +111,8 @@ struct RuleTemplateWidget<'a> {
     rule: &'a mut Rule,
     file_picker: &'a mut FilePicker,
     template: &'a mut FileNamingTemplate,
+    style: &'a Style,
+    show_edit_modal: bool,
 }
 
 impl<'a> RuleTemplateWidget<'a> {
@@ -120,59 +120,56 @@ impl<'a> RuleTemplateWidget<'a> {
         rule: &'a mut Rule,
         file_picker: &'a mut FilePicker,
         template: &'a mut FileNamingTemplate,
+        style: &'a Style
     ) -> Self {
         Self {
             rule,
             file_picker,
             template,
+            style,
+            show_edit_modal: false,
         }
     }
 }
 
 impl Widget for RuleTemplateWidget<'_> {
     fn ui(self, ui: &mut Ui) -> Response {
-        let mut selected = Page::Rules;
-
         ui.vertical(|ui| {
+            ui.allocate_ui_with_layout(vec2(ui.available_width(), 46.0), Layout::left_to_right(Align::Center), |ui| {
+                ui.add(H2::new("Tags"));
+
+                for tag in &self.rule.tags {
+                    if tag.enabled() {
+                        egui::Frame::NONE
+                            .stroke(egui::Stroke::new(1.0, egui::Color32::GRAY))
+                            .corner_radius(egui::CornerRadius::same(6))
+                            .inner_margin(egui::Margin::same(8))
+                            .show(ui, |ui| {
+                                ui.horizontal(|ui| {
+                                    ui.add(H2::new(&format!("{}", tag.text)));
+                                });
+                        });
+                    }
+                }
+
+                let add_tag_button = ui.add(IconButton::new("+", &self.style));
+
+                if add_tag_button.clicked() {
+                    let tag = Tag::new("Test");
+                    self.rule.add_tag(tag);
+                }
+                
+            });
+            ui.add_space(4.0);
+
+            
+
             let edit_label = if self.template.edit { "Done" } else { "Edit" };
-            if ui.button(edit_label).clicked() {
+            let edit_button = ui.add(SimpleButton::new(edit_label, &self.style));
+
+            if edit_button.clicked() {
                 self.template.toggle_editing();
             }
-
-            let a = ui.horizontal(|ui| {
-                if self.template.edit {
-                    ui.label(RichText::new("Pattern").heading().size(16.0).strong());
-                    let mut text = String::new();
-                    let r1 = ui.text_edit_singleline(&mut text);
-
-                    ui.label("Tag");
-                    egui::ComboBox::from_id_salt("Tag").selected_text(selected.to_string()).show_ui(ui, |ui| {
-                        for page in Page::ALL {
-                            ui.selectable_value(&mut selected, page, page.to_string());
-                        }
-                    });
-
-                    ui.label("Sub Tag");
-                    egui::ComboBox::from_id_salt("Sub Tag").selected_text(selected.to_string()).show_ui(ui, |ui| {
-                        for page in Page::ALL {
-                            ui.selectable_value(&mut selected, page, page.to_string());
-                        }
-                    });
-
-                    ui.label("Sub (x2) Tag");
-                    egui::ComboBox::from_id_salt("Sub (x2) Tag").selected_text(selected.to_string()).show_ui(ui, |ui| {
-                        for page in Page::ALL {
-                            ui.selectable_value(&mut selected, page, page.to_string());
-                        }
-                    });
-                    r1 
-                } else {
-                    let r = ui.label(RichText::new("From: ").heading().size(16.0).strong());
-                    let text = self.template.to_string();
-                    ui.label(text);
-                    r
-                }
-            }).inner;
 
             ui.horizontal(|ui| {
                 ui.label(RichText::new("Destination").heading().size(16.0).strong());
@@ -188,11 +185,8 @@ impl Widget for RuleTemplateWidget<'_> {
                     self.file_picker.dialog.pick_directory();
                 }
 
-            });
-
-            a
-
-        }).inner
+            }).inner
+        }).response
 
         
     }
@@ -277,7 +271,7 @@ impl App {
             ui.separator();
             for (rule, template) in self.rule_handler.rules.iter_mut().zip(&mut self.rule_templates) {
                 dirty |= ui.add(RuleEnableWidget::new(rule)).changed();
-                let response = ui.add(RuleTemplateWidget::new(rule, &mut self.file_picker, template));
+                let response = ui.add(RuleTemplateWidget::new(rule, &mut self.file_picker, template, &self.style));
                 ui.separator();
                 if response.changed() {
                     println!("Changed");

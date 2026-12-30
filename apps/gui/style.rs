@@ -71,7 +71,7 @@ impl Widget for SimpleButton <'_>{
    fn ui(self, ui: &mut Ui) -> Response {
             ui.style_mut().spacing.button_padding = vec2(6.0, 6.0);
             let btn = Button::new(
-                RichText::new(&self.text).size(14.0).color(Color32::WHITE),
+                RichText::new(&self.text).size(16.0).color(Color32::WHITE),
             )
             .fill(self.style.main_color)
             .corner_radius(self.style.corner_radius);
@@ -79,4 +79,31 @@ impl Widget for SimpleButton <'_>{
             ui.add(btn)
     }     
 }
+
+pub struct IconButton<'a> {
+    icon: String,
+    style: &'a Style
+}
+
+impl <'a> IconButton <'a>  {
+    pub fn new(icon: &str, style: &'a Style) -> Self {
+        Self { icon: icon.to_owned(), style }
+    }
+}
+
+pub const ICON_BUTTON_SIZE: f32 = 32.0;
+
+impl Widget for IconButton <'_>{
+   fn ui(self, ui: &mut Ui) -> Response {
+            ui.style_mut().spacing.button_padding = vec2(6.0, 6.0);
+            let btn = Button::new(
+                RichText::new(&self.icon).size(20.0).color(Color32::WHITE),
+            )
+            .fill(self.style.main_color)
+            .corner_radius(self.style.corner_radius);
+
+            ui.add_sized([ICON_BUTTON_SIZE, ICON_BUTTON_SIZE], btn)
+    }     
+}
+
 
