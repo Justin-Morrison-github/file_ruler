@@ -112,7 +112,6 @@ struct RuleTemplateWidget<'a> {
     file_picker: &'a mut FilePicker,
     template: &'a mut FileNamingTemplate,
     style: &'a Style,
-    show_edit_modal: bool,
 }
 
 impl<'a> RuleTemplateWidget<'a> {
@@ -127,18 +126,19 @@ impl<'a> RuleTemplateWidget<'a> {
             file_picker,
             template,
             style,
-            show_edit_modal: false,
         }
     }
 }
 
 impl Widget for RuleTemplateWidget<'_> {
-    fn ui(self, ui: &mut Ui) -> Response {
+    fn ui(mut self, ui: &mut Ui) -> Response {
         ui.vertical(|ui| {
             ui.allocate_ui_with_layout(vec2(ui.available_width(), 46.0), Layout::left_to_right(Align::Center), |ui| {
                 ui.add(H2::new("Tags"));
 
                 for tag in &self.rule.tags {
+                    println!("{:?}", &self.rule.tags);
+
                     if tag.enabled() {
                         egui::Frame::NONE
                             .stroke(egui::Stroke::new(1.0, egui::Color32::GRAY))
@@ -155,21 +155,37 @@ impl Widget for RuleTemplateWidget<'_> {
                 let add_tag_button = ui.add(IconButton::new("+", &self.style));
 
                 if add_tag_button.clicked() {
-                    let tag = Tag::new("Test");
-                    self.rule.add_tag(tag);
+                    self.template.show_tag_edit_modal = true;
+                }
+
+                if self.template.show_tag_edit_modal {
+                    let modal = egui::Modal::new(add_tag_button.id.with("add_tag"))
+                        .show(ui.ctx(), |ui| {
+                            ui.vertical_centered(|ui| {
+                                ui.add(H1::new("Add Tag"));
+                            });
+
+                            ui.add_space(10.0);
+
+                            ui.horizontal(|ui| {
+                                if ui.add(SimpleButton::new("Add", &self.style)).clicked() {
+                                    self.rule.add_tag(Tag::new("Test"));
+                                    ui.close();
+                                }
+
+                                if ui.add(SimpleButton::new("Cancel", &self.style)).clicked() {
+                                    ui.close();
+                                }
+                            });
+                        });
+
+                    if modal.should_close() {
+                        self.template.show_tag_edit_modal = false;
+                    }
                 }
                 
             });
             ui.add_space(4.0);
-
-            
-
-            let edit_label = if self.template.edit { "Done" } else { "Edit" };
-            let edit_button = ui.add(SimpleButton::new(edit_label, &self.style));
-
-            if edit_button.clicked() {
-                self.template.toggle_editing();
-            }
 
             ui.horizontal(|ui| {
                 ui.label(RichText::new("Destination").heading().size(16.0).strong());

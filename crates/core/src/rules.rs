@@ -16,7 +16,8 @@ pub struct FileNamingTemplate {
     description: String,
     date: Option<NaiveDate>,
     pub edit: bool,
-    builder: TemplateStringBuilder
+    builder: TemplateStringBuilder,
+    pub show_tag_edit_modal: bool,
 }
 
 #[derive(Debug, Deserialize, Serialize)]
@@ -106,7 +107,16 @@ pub const SUB_SUB_TAG: usize = 2;
 
 impl FileNamingTemplate {
     pub fn new() -> Self {
-        FileNamingTemplate { tag: String::new(), subtag: None, subsubtag: None, description: String::new(), date: None, edit: false, builder: TemplateStringBuilder::new() }
+        FileNamingTemplate { 
+            tag: String::new(), 
+            subtag: None, 
+            subsubtag: None, 
+            description: String::new(), 
+            date: None, 
+            edit: false, 
+            builder: TemplateStringBuilder::new(),
+            show_tag_edit_modal: false
+        }
     }
 
     pub fn to_string(&mut self) -> String {
@@ -170,8 +180,8 @@ impl Rule {
         path.display().to_string()
     }
 
-    pub fn add_tag(&self, tag: Tag) {
-
+    pub fn add_tag(&mut self, tag: Tag) {
+        self.tags.push(tag);
     }
 
 }
