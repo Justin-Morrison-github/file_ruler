@@ -1,5 +1,4 @@
 use std::fmt;
-use std::path::PathBuf;
 
 use eframe::egui::{self, Align, Button, CentralPanel, Layout, Margin, Panel, Response, RichText, Stroke, Ui, Widget, vec2};
 use eframe::{App as EframeApp, Frame, Result as EframeResult, run_native};
@@ -86,28 +85,6 @@ impl App {
     }
 }
 
-struct RuleEnableWidget<'a> {
-    rule: &'a mut Rule,
-}
-
-impl<'a> RuleEnableWidget<'a> {
-    fn new(rule: &'a mut Rule) -> Self {
-        Self { rule }
-    }
-}
-
-impl Widget for RuleEnableWidget<'_> {
-    fn ui(self, ui: &mut Ui) -> Response {
-        ui.horizontal(|ui| {
-            ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                ui.checkbox(&mut self.rule.enabled, "")
-            }).inner
-        })
-        .inner
-    }
-}
-
-
 struct TagWidget<'a> {
     tag: &'a Tag,
 }
@@ -134,14 +111,14 @@ impl Widget for TagWidget<'_> {
 
 
 
-struct RuleTemplateWidget<'a> {
+struct RuleWidget<'a> {
     rule: &'a mut Rule,
     file_picker: &'a mut FilePicker,
     template: &'a mut FileNamingTemplate,
     style: &'a Style,
 }
 
-impl<'a> RuleTemplateWidget<'a> {
+impl<'a> RuleWidget<'a> {
     fn new(
         rule: &'a mut Rule,
         file_picker: &'a mut FilePicker,
@@ -157,9 +134,16 @@ impl<'a> RuleTemplateWidget<'a> {
     }
 }
 
-impl Widget for RuleTemplateWidget<'_> {
-    fn ui(mut self, ui: &mut Ui) -> Response {
+impl Widget for RuleWidget<'_> {
+    fn ui(self, ui: &mut Ui) -> Response {
         ui.vertical(|ui| {
+
+            let dirty = ui.horizontal(|ui| {
+                ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                    ui.checkbox(&mut self.rule.enabled, "")
+                }).inner
+            }).inner;
+
             ui.allocate_ui_with_layout(vec2(ui.available_width(), 46.0), Layout::left_to_right(Align::Center), |ui| {
                 ui.add(H2::new("Tags"));
 
@@ -230,10 +214,10 @@ impl Widget for RuleTemplateWidget<'_> {
                     self.file_picker.dialog.pick_directory();
                 }
 
-            }).inner
-        }).response
+            });
 
-        
+            dirty
+        }).inner
     }
 }
 
@@ -303,37 +287,32 @@ impl App {
     
                 ui.add(H1::new("Rules"));
             });
-            ui.add_space(8.0);
-            ui.horizontal(|ui| {
-                ui.label("Rule");
-                ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                    ui.label("Enabled");
-                })
-            });
-
-            let mut dirty: bool = false;
             
             ui.separator();
+
+            let mut dirty = false;
+
             for (rule, template) in self.rule_handler.rules.iter_mut().zip(&mut self.rule_templates) {
-                dirty |= ui.add(RuleEnableWidget::new(rule)).changed();
-                let response = ui.add(RuleTemplateWidget::new(rule, &mut self.file_picker, template, &self.style));
+                dirty |= ui.add(RuleWidget::new(rule, &mut self.file_picker, template, &self.style)).changed();
+                
                 ui.separator();
-                if response.changed() {
-                    println!("Changed");
+                
+            }
+            
+            if dirty {
+                println!("Saving changes");
+                if let Err(err) = self.rule_handler.save() {
+                    eprintln!("Could not save rules: {err:#}");
                 }
             }
+
+            ui.add_space(16.0);
 
             let text = match self.rule_handler.to_string() {
                 Ok(text) => text,
                 Err(err) => format!("Could not save rules: {err:#}"),
             };
-            ui.label(text);
-
-            if dirty {
-                if let Err(err) = self.rule_handler.save() {
-                    eprintln!("Could not save rules: {err:#}");
-                }
-            }
+            ui.label(text); 
         });
     }
 
