@@ -1,13 +1,10 @@
 
-use std::{fs, path::{Path, PathBuf}};
-use anyhow::Result;
+use std::{fs, path::{PathBuf}};
 
 use directories::ProjectDirs;
 
 pub struct Version {
-    pub tag: Option<String>,
-    path: PathBuf
-
+    pub tag: Option<String>
 }
 
 impl Version {
@@ -26,8 +23,7 @@ impl Version {
         let path = project_dirs.config_dir().join(Version::path());
         
         Version {
-            tag: Version::read(&path),
-            path
+            tag: Version::read(&path)
         }
     }
 

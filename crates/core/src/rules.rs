@@ -10,7 +10,7 @@ use crate::tag::{Tag, TagType};
 
 use crate::settings::Settings;
 
-const MAX_DEPTH: usize = 3;
+// const MAX_DEPTH: usize = 3;
 pub struct FileNamingTemplate {
     tag: String,
     subtag: Option<String>,
@@ -169,6 +169,24 @@ impl Rule {
         self.tags.push(tag);
     }
 
+    pub fn matches(&self, path: &PathBuf) -> Result<bool> {
+        let parts: Vec<&str> = path.to_str().context("Path contains non UTF-8 text")?.split("_").collect();
+        println!("parts: {:?}", parts);
+
+        if parts.len() != self.tags.len() {
+            return Ok(false);
+        }
+
+
+        for (tag, part) in self.tags.iter().zip(parts.iter()) {
+            println!("({}, {})", tag, part);
+            if !tag.matches(part) {
+                return Ok(false);
+            }
+        }
+
+        Ok(true)
+    }
 }
 
 pub struct RuleHandler {
