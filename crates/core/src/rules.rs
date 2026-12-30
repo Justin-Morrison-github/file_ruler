@@ -18,6 +18,7 @@ pub struct FileNamingTemplate {
     pub edit: bool,
     builder: TemplateStringBuilder,
     pub show_tag_edit_modal: bool,
+    pub tag_type: TagType,
 }
 
 #[derive(Debug, Deserialize, Serialize)]
@@ -105,6 +106,12 @@ pub const TAG: usize = 0;
 pub const SUB_TAG: usize = 1;
 pub const SUB_SUB_TAG: usize = 2;
 
+#[derive(Debug, PartialEq, Clone, Copy)]
+pub enum TagType {
+    New,
+    Existing
+}
+
 impl FileNamingTemplate {
     pub fn new() -> Self {
         FileNamingTemplate { 
@@ -115,7 +122,8 @@ impl FileNamingTemplate {
             date: None, 
             edit: false, 
             builder: TemplateStringBuilder::new(),
-            show_tag_edit_modal: false
+            show_tag_edit_modal: false,
+            tag_type: TagType::New
         }
     }
 
@@ -162,7 +170,7 @@ impl Rule {
         Self {
             enabled,
             to: None,
-            tags: vec![Tag::new(""), Tag::new(""), Tag::new("")]
+            tags: vec![]
         }
     }
 

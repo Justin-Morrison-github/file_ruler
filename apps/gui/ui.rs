@@ -4,7 +4,7 @@ use std::path::PathBuf;
 use eframe::egui::{self, Align, Button, CentralPanel, Layout, Margin, Panel, Response, RichText, Stroke, Ui, Widget, vec2};
 use eframe::{App as EframeApp, Frame, Result as EframeResult, run_native};
 
-use organizer_core::rules::{FileNamingTemplate, Rule, RuleHandler, Tag};
+use organizer_core::rules::{FileNamingTemplate, Rule, RuleHandler, Tag, TagType};
 use organizer_core::history::{History, HistoryItem};
 use organizer_core::settings::{Settings};
 use anyhow::{Result};
@@ -107,6 +107,33 @@ impl Widget for RuleEnableWidget<'_> {
     }
 }
 
+
+struct TagWidget<'a> {
+    tag: &'a Tag,
+}
+
+impl<'a> TagWidget<'a> {
+    fn new(tag: &'a Tag) -> Self {
+        Self { tag }
+    }
+}
+
+impl Widget for TagWidget<'_> {
+    fn ui(self, ui: &mut Ui) -> Response {
+        egui::Frame::NONE
+            .stroke(egui::Stroke::new(1.0, egui::Color32::GRAY))
+            .corner_radius(egui::CornerRadius::same(6))
+            .inner_margin(egui::Margin::same(8))
+            .show(ui, |ui| {
+                ui.horizontal(|ui| {
+                    ui.add(H2::new(&self.tag.text));
+                });
+        }).response
+    }
+}
+
+
+
 struct RuleTemplateWidget<'a> {
     rule: &'a mut Rule,
     file_picker: &'a mut FilePicker,
@@ -137,50 +164,52 @@ impl Widget for RuleTemplateWidget<'_> {
                 ui.add(H2::new("Tags"));
 
                 for tag in &self.rule.tags {
-                    println!("{:?}", &self.rule.tags);
-
                     if tag.enabled() {
-                        egui::Frame::NONE
-                            .stroke(egui::Stroke::new(1.0, egui::Color32::GRAY))
-                            .corner_radius(egui::CornerRadius::same(6))
-                            .inner_margin(egui::Margin::same(8))
-                            .show(ui, |ui| {
-                                ui.horizontal(|ui| {
-                                    ui.add(H2::new(&format!("{}", tag.text)));
-                                });
-                        });
+                        ui.add(TagWidget::new(tag));
                     }
                 }
+                if self.rule.tags.len() < 3 {
+                    let add_tag_button = ui.add(IconButton::new("+", &self.style));
+                    
+                    if add_tag_button.clicked() {
+                        self.template.show_tag_edit_modal = true;
+                    }
 
-                let add_tag_button = ui.add(IconButton::new("+", &self.style));
+                    if self.template.show_tag_edit_modal {
+                        let modal = egui::Modal::new(add_tag_button.id.with("add_tag"))
+                            .show(ui.ctx(), |ui| {
+                                ui.vertical_centered(|ui| {
+                                    ui.add(H1::new("Add Tag"));
+                                });
 
-                if add_tag_button.clicked() {
-                    self.template.show_tag_edit_modal = true;
-                }
+                                ui.add_space(10.0);
 
-                if self.template.show_tag_edit_modal {
-                    let modal = egui::Modal::new(add_tag_button.id.with("add_tag"))
-                        .show(ui.ctx(), |ui| {
-                            ui.vertical_centered(|ui| {
-                                ui.add(H1::new("Add Tag"));
+                                ui.horizontal(|ui| {
+                                   if ui.radio_value(&mut self.template.tag_type, TagType::New, "New").clicked() {
+                                        println!("New was clicked!");
+                                    };
+
+                                    if ui.radio_value(&mut self.template.tag_type, TagType::Existing, "Existing").changed() {
+                                        println!("Existing was clicked!");
+                                    };
+                                });
+                                println!("{:?}", self.template.tag_type);
+
+                                ui.horizontal(|ui| {
+                                    if ui.add(SimpleButton::new("Add", &self.style)).clicked() {
+                                        self.rule.add_tag(Tag::new("Test"));
+                                        ui.close();
+                                    }
+
+                                    if ui.add(SimpleButton::new("Cancel", &self.style)).clicked() {
+                                        ui.close();
+                                    }
+                                });
                             });
 
-                            ui.add_space(10.0);
-
-                            ui.horizontal(|ui| {
-                                if ui.add(SimpleButton::new("Add", &self.style)).clicked() {
-                                    self.rule.add_tag(Tag::new("Test"));
-                                    ui.close();
-                                }
-
-                                if ui.add(SimpleButton::new("Cancel", &self.style)).clicked() {
-                                    ui.close();
-                                }
-                            });
-                        });
-
-                    if modal.should_close() {
-                        self.template.show_tag_edit_modal = false;
+                        if modal.should_close() {
+                            self.template.show_tag_edit_modal = false;
+                        }
                     }
                 }
                 
