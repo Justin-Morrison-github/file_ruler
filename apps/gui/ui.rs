@@ -156,13 +156,13 @@ impl App {
             let mut dirty = false;
 
             for (rule_index, rule) in self.rule_handler.rules.iter_mut().enumerate() {
-                dirty |= ui.add(RuleWidget {
+                dirty |= ui.add(RuleWidget::new(
                     rule,
-                    file_picker: &mut self.file_picker,
-                    style: &self.style,
+                    &mut self.file_picker,
+                    &self.style,
                     rule_index,
-                    tag_editor: &mut self.tag_editor,
-                }).changed();
+                    &mut self.tag_editor,
+                )).changed();
             }
 
             ui.add(AddRuleWidget::new(&self.style));

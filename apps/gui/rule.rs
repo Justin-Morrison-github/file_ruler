@@ -104,6 +104,18 @@ pub struct RuleWidget<'a> {
     pub tag_editor: &'a mut Option<TagEditor>,
 }
 
+impl <'a> RuleWidget <'a> {
+    pub fn new(rule: &'a mut Rule, file_picker: &'a mut FilePicker, style: &'a Style, rule_index: usize, tag_editor: &'a mut Option<TagEditor>) -> Self {
+        RuleWidget { 
+            rule, 
+            file_picker, 
+            style, 
+            rule_index, 
+            tag_editor 
+        }
+    }
+}
+
 
 impl Widget for RuleWidget<'_> {
     fn ui(self, ui: &mut Ui) -> Response {
