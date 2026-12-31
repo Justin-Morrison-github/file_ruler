@@ -6,39 +6,11 @@ use std::{
 };
 use tempfile::NamedTempFile;
 
-use crate::tag::{Tag, TagType};
+use crate::tag::Tag;
 
 use crate::settings::Settings;
 
 // const MAX_DEPTH: usize = 3;
-
-pub struct TagEditor {
-    pub show_modal: bool,
-    pub tag_type: TagType,
-    pub tag_text: String,
-    pub tag_path: PathBuf,
-} 
-
-impl TagEditor {
-    pub fn new() -> Self {
-        TagEditor { 
-            show_modal: false, 
-            tag_type: TagType::New,
-            tag_text: String::new(),
-            tag_path: PathBuf::new(),
-        }
-    }
-}
-
-pub struct FileNamingTemplate {
-    tag: String,
-    subtag: Option<String>,
-    subsubtag: Option<String>,
-    description: String,
-    date: Option<NaiveDate>,
-    builder: TemplateStringBuilder,
-    pub tag_editor: TagEditor
-}
 
 #[derive(Debug, Deserialize, Serialize)]
 pub struct MappingItem {
@@ -98,54 +70,6 @@ impl Mapping {
     }
 }
 
-struct TemplateStringBuilder {
-    parts: String
-}
-
-impl TemplateStringBuilder {
-    fn new() -> Self {
-        TemplateStringBuilder { parts: String::new() }
-    }
-
-    fn push(&mut self, part: &String, suffix: &str) {
-        self.parts.push_str(part);
-        self.parts.push_str(suffix);
-    }
-    
-    fn clear(&mut self) {
-        self.parts.clear();
-    }
-
-    fn to_string(&self) -> String {
-        self.parts.clone()
-    }
-}
-
-impl FileNamingTemplate {
-    pub fn new() -> Self {
-        FileNamingTemplate { 
-            tag: String::new(), 
-            subtag: None, 
-            subsubtag: None, 
-            description: String::new(), 
-            date: None, 
-            builder: TemplateStringBuilder::new(),
-            tag_editor: TagEditor::new(),
-        }
-    }
-
-    pub fn to_string(&mut self) -> String {
-        self.builder.clear();
-        self.builder.push(&self.tag, "_");
-        if let Some(subtag) = &self.subtag {
-            self.builder.push(&subtag, "_");
-        }
-
-        self.builder.to_string()
-    }
-}
-
-
 #[derive(Deserialize, Serialize, Debug)]
 pub struct Rule {
     pub enabled: bool,
@@ -178,10 +102,6 @@ impl Rule {
 
     pub fn add_tag(&mut self, tag: Tag) {
         self.tags.push(tag);
-    }
-
-    pub fn add(&mut self, editor: &TagEditor) {
-        self.tags.push(Tag::new(&editor.tag_text, editor.tag_path.clone()));
     }
 
     pub fn matches(&self, path: &PathBuf) -> Result<bool> {

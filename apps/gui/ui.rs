@@ -1,11 +1,10 @@
 use std::fmt;
 use std::path::PathBuf;
 
-use eframe::egui::accesskit::Color;
-use eframe::egui::{self, Align, Button, CentralPanel, Color32, Layout, Margin, Panel, Response, RichText, Stroke, Ui, Widget, vec2};
+use eframe::egui::{self, Align, Button, CentralPanel, Layout, Margin, Panel, Response, RichText, Stroke, Ui, Widget, vec2};
 use eframe::{App as EframeApp, Frame, Result as EframeResult, run_native};
 
-use organizer_core::rules::{FileNamingTemplate, Rule, RuleHandler};
+use organizer_core::rules::{Rule, RuleHandler};
 use organizer_core::history::{History, HistoryItem};
 use organizer_core::settings::{Settings};
 use anyhow::{Result};
@@ -55,7 +54,7 @@ impl FilePicker {
 
 struct App {
     rule_handler: RuleHandler,
-    rule_templates: Vec<FileNamingTemplate>,
+    tag_editor: Option<TagEditor>,
     active_page: Page,
     file_picker: FilePicker,
     settings: Settings,
@@ -68,16 +67,9 @@ impl App {
     fn new() -> Result<Self> {
         let settings = Settings::default();
         let rule_handler = RuleHandler::new(&settings)?;
-        let rule_templates = rule_handler
-            .rules
-            .iter()
-            .map(|_| FileNamingTemplate::new())
-            .collect();
-
-        let settings = Settings::default();
         Ok(Self {
             rule_handler,
-            rule_templates,
+            tag_editor: None,
             active_page: Page::Rules,
             file_picker: FilePicker::new(),
             history: History::new(&settings),
@@ -112,29 +104,85 @@ impl Widget for TagWidget<'_> {
     }
 }
 
+struct TagEditor {
+    rule_index: usize,
+    tag_type: TagType,
+    tag_text: String,
+    selected_index: usize,
+}
 
+impl TagEditor {
+    fn new(rule_index: usize) -> Self {
+        Self {
+            rule_index,
+            tag_type: TagType::New,
+            tag_text: String::new(),
+            selected_index: 0,
+        }
+    }
+
+    fn show(&mut self, ui: &Ui, style: &Style, rules: &[Rule]) -> egui::ModalResponse<Option<Tag>> {
+        egui::Modal::new(egui::Id::unique("add_tag")).show(ui.ctx(), |ui| {
+            ui.vertical_centered(|ui| {
+                ui.add(H1::new("Add Tag"));
+            });
+            ui.add_space(10.0);
+            ui.horizontal(|ui| {
+                ui.radio_value(&mut self.tag_type, TagType::New, "New");
+                ui.radio_value(&mut self.tag_type, TagType::Existing, "Existing");
+            });
+
+            let tag = match self.tag_type {
+                TagType::New => {
+                    ui.text_edit_singleline(&mut self.tag_text);
+                    let text = self.tag_text.trim();
+                    (!text.is_empty()).then(|| Tag::new(text, PathBuf::new()))
+                }
+                TagType::Existing => {
+                    let tags: Vec<_> = rules
+                        .iter()
+                        .flat_map(|rule| &rule.tags)
+                        .filter(|tag| tag.enabled())
+                        .collect();
+                    if tags.is_empty() {
+                        ui.label("No existing tags yet.");
+                        None
+                    } else {
+                        egui::ComboBox::from_label("Select").show_index(
+                            ui,
+                            &mut self.selected_index,
+                            tags.len(),
+                            |i| &tags[i].text,
+                        );
+                        Some(tags[self.selected_index].clone())
+                    }
+                }
+            };
+
+            ui.horizontal(|ui| {
+                if ui
+                    .add_enabled(tag.is_some(), SimpleButton::new("Add", style))
+                    .clicked()
+                {
+                    ui.close();
+                    return tag;
+                }
+                if ui.add(SimpleButton::new("Cancel", style)).clicked() {
+                    ui.close();
+                }
+                None
+            })
+            .inner
+        })
+    }
+}
 
 struct RuleWidget<'a> {
     rule: &'a mut Rule,
     file_picker: &'a mut FilePicker,
-    template: &'a mut FileNamingTemplate,
     style: &'a Style,
-}
-
-impl<'a> RuleWidget<'a> {
-    fn new(
-        rule: &'a mut Rule,
-        file_picker: &'a mut FilePicker,
-        template: &'a mut FileNamingTemplate,
-        style: &'a Style
-    ) -> Self {
-        Self {
-            rule,
-            file_picker,
-            template,
-            style,
-        }
-    }
+    rule_index: usize,
+    tag_editor: &'a mut Option<TagEditor>,
 }
 
 impl Widget for RuleWidget<'_> {
@@ -155,72 +203,9 @@ impl Widget for RuleWidget<'_> {
                         ui.add(TagWidget::new(tag));
                     }
                 }
-                if self.rule.tags.len() < 3 {
-                    let add_tag_button = ui.add(IconButton::new("+", &self.style));
-                    
-                    if add_tag_button.clicked() {
-                        self.template.tag_editor.show_modal = true;
-                    }
-
-                    if self.template.tag_editor.show_modal {
-                        let modal = egui::Modal::new(add_tag_button.id.with("add_tag"))
-                            .show(ui.ctx(), |ui| {
-                                ui.vertical_centered(|ui| {
-                                    ui.add(H1::new("Add Tag"));
-                                });
-
-                                ui.add_space(10.0);
-
-                                ui.horizontal(|ui| {
-                                   if ui.radio_value(&mut self.template.tag_editor.tag_type, TagType::New, "New").clicked() {
-
-                                    };
-
-                                    if ui.radio_value(&mut self.template.tag_editor.tag_type, TagType::Existing, "Existing").changed() {
-
-                                    };
-                                });
-
-                                let existing_tags = vec![
-                                    Tag::new("Test 1", PathBuf::new()),
-                                    Tag::new("Test 2", PathBuf::new()),
-                                    Tag::new("Test 3", PathBuf::new()),
-                                ];
-
-                                let mut selected_index: usize = 0;
-
-                                match self.template.tag_editor.tag_type {
-                                    TagType::New => {
-                                        ui.text_edit_singleline(&mut self.template.tag_editor.tag_text);
-                                    },
-                                    TagType::Existing => {
-                                        egui::ComboBox::from_label("Select").show_index(ui, &mut selected_index, existing_tags.len(), |i| &existing_tags.get(i).expect("").text);
-                                    },
-                                }
-
-                                let error = String::new();
-                                ui.horizontal(|ui| {
-                                    if ui.add(SimpleButton::new("Add", &self.style)).clicked() {
-                                        self.rule.add(&self.template.tag_editor);
-                                        ui.close();
-                                    }
-
-                                    if ui.add(SimpleButton::new("Cancel", &self.style)).clicked() {
-                                        ui.close();
-                                    }
-                                });
-
-                                if !error.is_empty() {
-                                    ui.label(RichText::new(error).color(Color32::RED));
-                                }
-                            });
-
-                        if modal.should_close() {
-                            self.template.tag_editor.show_modal = false;
-                        }
-                    }
+                if self.rule.tags.len() < 3 && ui.add(IconButton::new("+", self.style)).clicked() {
+                    *self.tag_editor = Some(TagEditor::new(self.rule_index));
                 }
-                
             });
             ui.add_space(4.0);
 
@@ -316,13 +301,29 @@ impl App {
 
             let mut dirty = false;
 
-            for (rule, template) in self.rule_handler.rules.iter_mut().zip(&mut self.rule_templates) {
-                dirty |= ui.add(RuleWidget::new(rule, &mut self.file_picker, template, &self.style)).changed();
-                
+            for (rule_index, rule) in self.rule_handler.rules.iter_mut().enumerate() {
+                dirty |= ui.add(RuleWidget {
+                    rule,
+                    file_picker: &mut self.file_picker,
+                    style: &self.style,
+                    rule_index,
+                    tag_editor: &mut self.tag_editor,
+                }).changed();
                 ui.separator();
-                
             }
-            
+
+            if let Some(editor) = &mut self.tag_editor {
+                let modal = editor.show(ui, &self.style, &self.rule_handler.rules);
+                let closed = modal.should_close();
+                if let Some(tag) = modal.inner {
+                    self.rule_handler.rules[editor.rule_index].add_tag(tag);
+                    dirty = true;
+                }
+                if closed {
+                    self.tag_editor = None;
+                }
+            }
+
             if dirty {
                 println!("Saving changes");
                 if let Err(err) = self.rule_handler.save() {
