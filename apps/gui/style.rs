@@ -53,6 +53,24 @@ impl Widget for H2 {
     }     
 }
 
+pub struct H3 {
+    text: String
+}
+
+impl H3 {
+    pub fn new(text: &str) -> Self {
+        Self { text: text.to_owned() }
+    }
+}
+
+impl Widget for H3 {
+   fn ui(self, ui: &mut Ui) -> Response {
+        Frame::NONE.inner_margin(Margin::ZERO).outer_margin(Margin {bottom: 2, ..Margin::ZERO}).show(ui, |ui| { 
+            ui.label(RichText::new(&self.text).heading().size(15.0))
+        }).inner
+    }     
+}
+
 
 
 

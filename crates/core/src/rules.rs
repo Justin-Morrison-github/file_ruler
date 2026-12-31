@@ -72,14 +72,16 @@ impl Mapping {
 
 #[derive(Deserialize, Serialize, Debug)]
 pub struct Rule {
+    pub name: String,
     pub enabled: bool,
     pub to: Option<PathBuf>,
     pub tags: Vec<Tag>,
 }
 
 impl Rule {
-    pub fn new(enabled: bool) -> Self {
+    pub fn new(name: String, enabled: bool) -> Self {
         Self {
+            name,
             enabled,
             to: None,
             tags: vec![]

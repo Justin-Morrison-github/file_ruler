@@ -49,7 +49,7 @@ use super::*; // Bring parent functions into scope
 
     #[test]
     fn test_match() {
-        let mut rule = Rule::new(false);
+        let mut rule = Rule::new("Test Rule".to_owned(), false);
         rule.add_tag(Tag::new("foo.txt", PathBuf::from("")));
 
         let path = PathBuf::from("foo.txt");
@@ -59,7 +59,7 @@ use super::*; // Bring parent functions into scope
 
     #[test]
     fn test_match_2() {
-        let mut rule = Rule::new(false);
+        let mut rule = Rule::new("Test Rule".to_owned(), false);
         rule.add_tag(Tag::new("foo", PathBuf::from("")));
         rule.add_tag(Tag::new("bar.txt", PathBuf::from("")));
 
