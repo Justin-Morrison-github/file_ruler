@@ -1,7 +1,7 @@
-use eframe::egui::{Align, Button, Color32, Frame, Image, Layout, Response, RichText, Sense, Separator, Stroke, Ui, Widget, include_image, vec2};
+use eframe::egui::{Align, Button, Color32, Frame, Layout, Response, RichText, Separator, Stroke, Ui, Widget, vec2};
 use organizer_core::rules::Rule;
 
-use crate::{FilePicker, style::{H2, H3, Style}, tag::TagEditor};
+use crate::{FilePicker, style::{FolderRow, H2, Style}, tag::TagEditor};
 
 pub const RULE_WIDGET_HEIGHT: f32 = 120.0;
 
@@ -71,56 +71,6 @@ impl Widget for RuleInfoWidget <'_> {
         ui.label("RuleInfoWidget")
     }
 }
-
-
-pub const FOLDER_ICON_SIZE: f32 = 18.0;
-
-struct FolderRow <'a> {
-    text: &'a str,
-    indent: usize
-}
-
-impl <'a> FolderRow <'a> {
-    pub fn new(text: &'a str, indent: usize) -> Self {
-        FolderRow {
-            text,
-            indent
-        }
-    }
-
-    fn tree_connector(ui: &mut Ui) -> Response {
-        let (rect, response) = ui.allocate_exact_size(
-            vec2(20.0, 20.0),
-            Sense::hover(),
-        );
-
-        let stroke = Stroke::new(1.0, Color32::from_gray(80));
-
-        let start = rect.left_top() + vec2(9.0, -4.0);
-        let corner = rect.left_center() + vec2(9.0, 0.0);
-        let end = rect.right_center();
-
-        ui.painter().line_segment([start, corner], stroke);
-        ui.painter().line_segment([corner, end], stroke);
-
-        response
-    }
-}
-
-impl Widget for FolderRow <'_> {
-    fn ui(self, ui: &mut Ui) -> Response {
-        ui.horizontal(|ui| {
-            ui.add(
-            Image::new(include_image!("assets/folder-closed.svg"))
-                .fit_to_exact_size(vec2(FOLDER_ICON_SIZE, FOLDER_ICON_SIZE))
-                .tint(Color32::LIGHT_GRAY)
-             );
-    
-            ui.add(H3::new(&self.text))
-        }).inner
-    }
-}
-
 struct RuleFolderPreviewWidget <'a> {
     rule: &'a Rule,
     style: &'a Style,
@@ -138,16 +88,11 @@ impl <'a> RuleFolderPreviewWidget <'a> {
 
 impl Widget for RuleFolderPreviewWidget <'_> {
     fn ui(self, ui: &mut Ui) -> Response {
-        ui.add(FolderRow::new("~/UNI", 0));
-
-        ui.indent("a", |ui| {
-            ui.add(FolderRow::new("01", 1));
-
-            ui.indent("b", |ui| {
-                ui.add(FolderRow::new("Calculus", 2))
-            }).inner
-        }).inner
-
+        ui.vertical(|ui| {
+            for (depth, folder) in ["~/UNI", "01", "Calculus"].into_iter().enumerate() {
+                ui.add(FolderRow::new(folder, depth));
+            }
+        }).response
     }
 }
 

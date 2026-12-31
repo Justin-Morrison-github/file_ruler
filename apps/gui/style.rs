@@ -1,4 +1,4 @@
-use eframe::egui::{Button, Color32, CornerRadius, Frame, Margin, Response, RichText, Ui, Widget, vec2};
+use eframe::egui::{Button, Color32, CornerRadius, Frame, Image, Margin, Rect, Response, RichText, Ui, Widget, include_image, pos2, vec2};
 
 pub struct Style {
     pub main_color: Color32,
@@ -125,3 +125,47 @@ impl Widget for IconButton <'_>{
 }
 
 
+
+/// One folder in a path. Depth zero is the root, with no connector.
+pub struct FolderRow<'a> {
+    text: &'a str,
+    depth: usize,
+}
+
+impl<'a> FolderRow<'a> {
+    const ICON_SIZE: f32 = 18.0;
+    const INDENT: f32 = 24.0;
+
+    pub fn new(text: &'a str, depth: usize) -> Self {
+        Self { text, depth }
+    }
+
+    fn tree_connector(ui: &Ui, icon: Rect) {
+        let stroke = ui.visuals().widgets.noninteractive.bg_stroke;
+        let parent_x = icon.center().x - Self::INDENT;
+        let start = pos2(parent_x, icon.top() - ui.spacing().item_spacing.y);
+        let corner = pos2(parent_x, icon.center().y);
+        let end = pos2(icon.left() - 3.0, corner.y);
+
+        ui.painter().line_segment([start, corner], stroke);
+        ui.painter().line_segment([corner, end], stroke);
+    }
+}
+
+impl Widget for FolderRow<'_> {
+    fn ui(self, ui: &mut Ui) -> Response {
+        ui.horizontal(|ui| {
+            ui.add_space(Self::INDENT * self.depth as f32);
+            let icon = ui.add(
+                Image::new(include_image!("assets/folder-closed.svg"))
+                    .fit_to_exact_size(vec2(Self::ICON_SIZE, Self::ICON_SIZE))
+                    .tint(ui.visuals().text_color()),
+            );
+            if self.depth > 0 {
+                Self::tree_connector(ui, icon.rect);
+            }
+            ui.add(H3::new(self.text));
+        })
+        .response
+    }
+}
