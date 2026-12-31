@@ -1,4 +1,4 @@
-use std::fmt::Display;
+use std::{fmt::Display, path::PathBuf};
 
 use serde::{Deserialize, Serialize};
 
@@ -15,12 +15,13 @@ pub enum TagType {
 
 #[derive(Deserialize, Serialize, Debug, Clone)]
 pub struct Tag {
-    pub text: String
+    pub text: String,
+    pub dest: PathBuf
 }
 
 impl Tag {
-    pub fn new(text: &str) -> Self {
-        Tag { text: text.to_owned() }
+    pub fn new(text: &str, dest: PathBuf) -> Self {
+        Tag { text: text.to_owned(), dest }
     }
 
     pub fn enabled(&self) -> bool {
@@ -49,7 +50,7 @@ use super::*; // Bring parent functions into scope
     #[test]
     fn test_match() {
         let mut rule = Rule::new(false);
-        rule.add_tag(Tag::new("foo.txt"));
+        rule.add_tag(Tag::new("foo.txt", PathBuf::from("")));
 
         let path = PathBuf::from("foo.txt");
         let matches = rule.matches(&path).expect("Failed to match path");
@@ -59,8 +60,8 @@ use super::*; // Bring parent functions into scope
     #[test]
     fn test_match_2() {
         let mut rule = Rule::new(false);
-        rule.add_tag(Tag::new("foo"));
-        rule.add_tag(Tag::new("bar.txt"));
+        rule.add_tag(Tag::new("foo", PathBuf::from("")));
+        rule.add_tag(Tag::new("bar.txt", PathBuf::from("")));
 
         let path = PathBuf::from("foo_bar.txt");
         let matches = rule.matches(&path).expect("Failed to match path");

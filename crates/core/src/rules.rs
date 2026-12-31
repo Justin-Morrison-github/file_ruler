@@ -11,16 +11,33 @@ use crate::tag::{Tag, TagType};
 use crate::settings::Settings;
 
 // const MAX_DEPTH: usize = 3;
+
+pub struct TagEditor {
+    pub show_modal: bool,
+    pub tag_type: TagType,
+    pub tag_text: String,
+    pub tag_path: PathBuf,
+} 
+
+impl TagEditor {
+    pub fn new() -> Self {
+        TagEditor { 
+            show_modal: false, 
+            tag_type: TagType::New,
+            tag_text: String::new(),
+            tag_path: PathBuf::new(),
+        }
+    }
+}
+
 pub struct FileNamingTemplate {
     tag: String,
     subtag: Option<String>,
     subsubtag: Option<String>,
     description: String,
     date: Option<NaiveDate>,
-    pub edit: bool,
     builder: TemplateStringBuilder,
-    pub show_tag_edit_modal: bool,
-    pub tag_type: TagType,
+    pub tag_editor: TagEditor
 }
 
 #[derive(Debug, Deserialize, Serialize)]
@@ -112,10 +129,8 @@ impl FileNamingTemplate {
             subsubtag: None, 
             description: String::new(), 
             date: None, 
-            edit: false, 
             builder: TemplateStringBuilder::new(),
-            show_tag_edit_modal: false,
-            tag_type: TagType::New
+            tag_editor: TagEditor::new(),
         }
     }
 
@@ -127,10 +142,6 @@ impl FileNamingTemplate {
         }
 
         self.builder.to_string()
-    }
-
-    pub fn toggle_editing(&mut self) {
-        self.edit = !self.edit;
     }
 }
 
@@ -167,6 +178,10 @@ impl Rule {
 
     pub fn add_tag(&mut self, tag: Tag) {
         self.tags.push(tag);
+    }
+
+    pub fn add(&mut self, editor: &TagEditor) {
+        self.tags.push(Tag::new(&editor.tag_text, editor.tag_path.clone()));
     }
 
     pub fn matches(&self, path: &PathBuf) -> Result<bool> {

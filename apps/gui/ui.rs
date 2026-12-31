@@ -1,6 +1,8 @@
 use std::fmt;
+use std::path::PathBuf;
 
-use eframe::egui::{self, Align, Button, CentralPanel, Layout, Margin, Panel, Response, RichText, Stroke, Ui, Widget, vec2};
+use eframe::egui::accesskit::Color;
+use eframe::egui::{self, Align, Button, CentralPanel, Color32, Layout, Margin, Panel, Response, RichText, Stroke, Ui, Widget, vec2};
 use eframe::{App as EframeApp, Frame, Result as EframeResult, run_native};
 
 use organizer_core::rules::{FileNamingTemplate, Rule, RuleHandler};
@@ -157,10 +159,10 @@ impl Widget for RuleWidget<'_> {
                     let add_tag_button = ui.add(IconButton::new("+", &self.style));
                     
                     if add_tag_button.clicked() {
-                        self.template.show_tag_edit_modal = true;
+                        self.template.tag_editor.show_modal = true;
                     }
 
-                    if self.template.show_tag_edit_modal {
+                    if self.template.tag_editor.show_modal {
                         let modal = egui::Modal::new(add_tag_button.id.with("add_tag"))
                             .show(ui.ctx(), |ui| {
                                 ui.vertical_centered(|ui| {
@@ -170,18 +172,36 @@ impl Widget for RuleWidget<'_> {
                                 ui.add_space(10.0);
 
                                 ui.horizontal(|ui| {
-                                   if ui.radio_value(&mut self.template.tag_type, TagType::New, "New").clicked() {
+                                   if ui.radio_value(&mut self.template.tag_editor.tag_type, TagType::New, "New").clicked() {
 
                                     };
 
-                                    if ui.radio_value(&mut self.template.tag_type, TagType::Existing, "Existing").changed() {
+                                    if ui.radio_value(&mut self.template.tag_editor.tag_type, TagType::Existing, "Existing").changed() {
 
                                     };
                                 });
 
+                                let existing_tags = vec![
+                                    Tag::new("Test 1", PathBuf::new()),
+                                    Tag::new("Test 2", PathBuf::new()),
+                                    Tag::new("Test 3", PathBuf::new()),
+                                ];
+
+                                let mut selected_index: usize = 0;
+
+                                match self.template.tag_editor.tag_type {
+                                    TagType::New => {
+                                        ui.text_edit_singleline(&mut self.template.tag_editor.tag_text);
+                                    },
+                                    TagType::Existing => {
+                                        egui::ComboBox::from_label("Select").show_index(ui, &mut selected_index, existing_tags.len(), |i| &existing_tags.get(i).expect("").text);
+                                    },
+                                }
+
+                                let error = String::new();
                                 ui.horizontal(|ui| {
                                     if ui.add(SimpleButton::new("Add", &self.style)).clicked() {
-                                        self.rule.add_tag(Tag::new("Test"));
+                                        self.rule.add(&self.template.tag_editor);
                                         ui.close();
                                     }
 
@@ -189,10 +209,14 @@ impl Widget for RuleWidget<'_> {
                                         ui.close();
                                     }
                                 });
+
+                                if !error.is_empty() {
+                                    ui.label(RichText::new(error).color(Color32::RED));
+                                }
                             });
 
                         if modal.should_close() {
-                            self.template.show_tag_edit_modal = false;
+                            self.template.tag_editor.show_modal = false;
                         }
                     }
                 }
