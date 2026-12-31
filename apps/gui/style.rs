@@ -69,14 +69,14 @@ impl <'a> SimpleButton <'a>  {
 
 impl Widget for SimpleButton <'_>{
    fn ui(self, ui: &mut Ui) -> Response {
-            ui.style_mut().spacing.button_padding = vec2(6.0, 6.0);
-            let btn = Button::new(
-                RichText::new(&self.text).size(16.0).color(Color32::WHITE),
-            )
-            .fill(self.style.main_color)
-            .corner_radius(self.style.corner_radius);
+        ui.style_mut().spacing.button_padding = vec2(6.0, 6.0);
+        let btn = Button::new(
+            RichText::new(&self.text).size(16.0).color(Color32::WHITE),
+        )
+        .fill(self.style.main_color)
+        .corner_radius(self.style.corner_radius);
 
-            ui.add(btn)
+        ui.add(btn)
     }     
 }
 

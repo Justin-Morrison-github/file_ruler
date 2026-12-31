@@ -1,7 +1,7 @@
 use std::fmt;
 use std::path::PathBuf;
 
-use eframe::egui::{self, Align, Button, CentralPanel, Layout, Margin, Panel, Response, RichText, Stroke, Ui, Widget, vec2};
+use eframe::egui::{self, Align, Button, CentralPanel, Color32, Layout, Margin, Panel, Response, RichText, Stroke, Ui, Widget, vec2};
 use eframe::{App as EframeApp, Frame, Result as EframeResult, run_native};
 
 use organizer_core::rules::{Rule, RuleHandler};
@@ -177,6 +177,47 @@ impl TagEditor {
     }
 }
 
+struct AddRuleWidget <'a> {
+    style: &'a Style
+}
+
+impl <'a> AddRuleWidget <'a>{
+    pub fn new(style: &'a Style) -> Self {
+        Self { style }
+    }
+}
+
+pub const RULE_WIDGET_HEIGHT: f32 = 110.0;
+impl Widget for AddRuleWidget <'_> {
+    fn ui(self, ui: &mut Ui) -> Response {
+        ui.scope(|ui| {
+            ui.set_min_height(RULE_WIDGET_HEIGHT);
+
+            let widgets = &mut ui.visuals_mut().widgets;
+
+            // Default
+            widgets.inactive.weak_bg_fill = Color32::TRANSPARENT;
+
+            // Hovered
+            widgets.hovered.weak_bg_fill = Color32::from_gray(40);
+            widgets.hovered.expansion = 0.0;
+
+            // Pressed
+            widgets.active.weak_bg_fill = self.style.main_color;
+            widgets.active.expansion = 0.0;
+
+            ui.add_sized(
+                vec2(ui.available_width(), RULE_WIDGET_HEIGHT),
+                Button::new(
+                    RichText::new("+").size(24.0).color(Color32::WHITE),
+                )
+                .corner_radius(0)
+                .stroke(Stroke::NONE)
+            )
+        }).inner
+    }
+}
+
 struct RuleWidget<'a> {
     rule: &'a mut Rule,
     file_picker: &'a mut FilePicker,
@@ -187,17 +228,18 @@ struct RuleWidget<'a> {
 
 impl Widget for RuleWidget<'_> {
     fn ui(self, ui: &mut Ui) -> Response {
-        ui.vertical(|ui| {
+        ui.set_min_height(RULE_WIDGET_HEIGHT);
+        ui.allocate_ui_with_layout(vec2(ui.available_width(), RULE_WIDGET_HEIGHT), Layout::top_down(Align::LEFT), |ui| {
 
             let dirty = ui.horizontal(|ui| {
                 ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                     ui.checkbox(&mut self.rule.enabled, "")
                 }).inner
             }).inner;
-
+    
             ui.allocate_ui_with_layout(vec2(ui.available_width(), 46.0), Layout::left_to_right(Align::Center), |ui| {
                 ui.add(H2::new("Tags"));
-
+    
                 for tag in &self.rule.tags {
                     if tag.enabled() {
                         ui.add(TagWidget::new(tag));
@@ -208,23 +250,23 @@ impl Widget for RuleWidget<'_> {
                 }
             });
             ui.add_space(4.0);
-
+    
             ui.horizontal(|ui| {
                 ui.label(RichText::new("Destination").heading().size(16.0).strong());
-
+    
                 self.file_picker.dialog.update(ui);
-
+    
                 if let Some(file) = self.file_picker.dialog.take_picked() {
                     self.rule.to = Some(file);
                 }
-
+    
                 let button = ui.button(self.rule.format_to());
                 if button.clicked() {
                     self.file_picker.dialog.pick_directory();
                 }
-
+    
             });
-
+    
             dirty
         }).inner
     }
@@ -309,8 +351,14 @@ impl App {
                     rule_index,
                     tag_editor: &mut self.tag_editor,
                 }).changed();
-                ui.separator();
             }
+
+            ui.scope(|ui| {
+                ui.spacing_mut().item_spacing.y = 0.0;
+                ui.add(egui::Separator::default().spacing(1.0));
+                ui.add(AddRuleWidget::new(&self.style));
+                ui.add(egui::Separator::default().spacing(1.0));
+            });
 
             if let Some(editor) = &mut self.tag_editor {
                 let modal = editor.show(ui, &self.style, &self.rule_handler.rules);
