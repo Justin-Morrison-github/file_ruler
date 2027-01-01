@@ -120,11 +120,17 @@ impl Widget for RuleWidget<'_> {
                 self.style.rule_background
             };
             
+            let min_height = if self.rule.collapsed {
+                0.0
+            } else {
+                RULE_WIDGET_HEIGHT
+            };
+
             let radius = self.style.corner_radius;
             self.style.rule_frame(background).show(ui, |ui| {
-                ui.set_min_height(RULE_WIDGET_HEIGHT);
+                ui.set_min_height(min_height);                
 
-                ui.allocate_ui_with_layout(vec2(ui.available_width(), RULE_WIDGET_HEIGHT), Layout::top_down(Align::LEFT), |ui| {
+                ui.allocate_ui_with_layout(vec2(ui.available_width(), min_height), Layout::top_down(Align::LEFT), |ui| {
                     let spacing = ui.spacing().item_spacing.y;
                     ui.spacing_mut().item_spacing.y = 0.0;
 
@@ -141,8 +147,16 @@ impl Widget for RuleWidget<'_> {
                             .corner_radius(CornerRadius {
                                 nw: radius.nw.saturating_sub(1),
                                 ne: radius.ne.saturating_sub(1),
-                                sw: 0,
-                                se: 0,
+                                sw: if self.rule.collapsed {
+                                    radius.sw.saturating_sub(1)
+                                } else {
+                                    0
+                                },
+                                se: if self.rule.collapsed {
+                                    radius.se.saturating_sub(1)
+                                } else {
+                                    0
+                                },
                             });
 
                         header_frame.show(ui, |ui| {
@@ -163,15 +177,17 @@ impl Widget for RuleWidget<'_> {
                         }).inner
                     });
 
-                    ui.add(Separator::default().spacing(1.0));
-                    ui.spacing_mut().item_spacing.y = spacing;
-
-                    Frame::NONE.inner_margin(8).show(ui, |ui| {
-                        ui.columns(2, |columns| {
-                            columns[0].add(RuleInfoWidget::new(self.rule, self.style));
-                            columns[1].add(RuleFolderPreviewWidget::new(self.rule, self.style));
+                    if !self.rule.collapsed {
+                        ui.add(Separator::default().spacing(1.0));
+                        ui.spacing_mut().item_spacing.y = spacing;
+    
+                        Frame::NONE.inner_margin(8).show(ui, |ui| {
+                            ui.columns(2, |columns| {
+                                columns[0].add(RuleInfoWidget::new(self.rule, self.style));
+                                columns[1].add(RuleFolderPreviewWidget::new(self.rule, self.style));
+                            });
                         });
-                    });
+                    }
 
                     // ui.allocate_ui_with_layout(vec2(ui.available_width(), 46.0), Layout::left_to_right(Align::Center), |ui| {
                     //     ui.add(H2::new("Tags"));
