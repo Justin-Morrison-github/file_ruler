@@ -169,3 +169,37 @@ impl Widget for FolderRow<'_> {
         .response
     }
 }
+
+
+#[derive(Debug)]
+pub enum Direction {
+    Up,
+    Down,
+    Left,
+    Right
+}
+
+pub struct CollapseWidget {
+    direction: Direction,   
+}
+
+impl CollapseWidget {
+    pub fn new(direction: Direction) -> Self {
+        CollapseWidget {
+            direction,
+        }
+    }
+}
+
+impl Widget for CollapseWidget {
+    fn ui(self, ui: &mut Ui) -> Response {
+        let image = match self.direction {
+            Direction::Up => Image::new(include_image!("assets/chevron-up.svg")),
+            Direction::Down => Image::new(include_image!("assets/chevron-down.svg")),
+            Direction::Left => Image::new(include_image!("assets/chevron-left.svg")),
+            Direction::Right => Image::new(include_image!("assets/chevron-right.svg")),
+        }.fit_to_exact_size(vec2(18.0, 18.0)).tint(ui.visuals().text_color());
+
+        ui.add(image)
+    }
+}

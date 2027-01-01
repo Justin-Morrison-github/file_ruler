@@ -1,7 +1,7 @@
-use eframe::egui::{Align, Button, Color32, Frame, Layout, Response, RichText, Separator, Stroke, Ui, Widget, vec2};
+use eframe::egui::{Align, Button, Color32, CornerRadius, CursorIcon, Frame, Layout, Response, RichText, Sense, Separator, Stroke, Ui, UiBuilder, Widget, vec2};
 use organizer_core::rules::Rule;
 
-use crate::{FilePicker, style::{FolderRow, H2, Style}, tag::TagEditor};
+use crate::{FilePicker, style::{CollapseWidget, Direction, FolderRow, H2, Style}, tag::TagEditor};
 
 pub const RULE_WIDGET_HEIGHT: f32 = 120.0;
 
@@ -119,36 +119,73 @@ impl <'a> RuleWidget <'a> {
 
 impl Widget for RuleWidget<'_> {
     fn ui(self, ui: &mut Ui) -> Response {
-        ui.scope(|ui| {
-            Frame::NONE.stroke(Stroke::new(1.0, Color32::GRAY)).corner_radius(self.style.corner_radius).inner_margin(8.0).show(ui, |ui| {
+        let result = ui.scope_builder(UiBuilder::new().sense(Sense::click()), |ui| {
+            ui.style_mut().interaction.selectable_labels = false;
+
+            let background = if ui.response().hovered() {
+                Color32::from_gray(40)
+            } else {
+                Color32::TRANSPARENT
+            };
+            
+            let radius = self.style.corner_radius;
+            let frame = Frame::NONE
+                .fill(background)
+                .stroke(Stroke::new(1.0, Color32::GRAY))
+                .corner_radius(radius);
+
+            frame.show(ui, |ui| {
                 ui.set_min_height(RULE_WIDGET_HEIGHT);
 
-                // let widgets = &mut ui.visuals_mut().widgets;
-    
-                // // Default
-                // widgets.inactive.weak_bg_fill = Color32::TRANSPARENT;
-    
-                // // Hovered
-                // widgets.hovered.weak_bg_fill = Color32::from_gray(40);
-                // widgets.hovered.expansion = 0.0;
-    
-                // // Pressed
-                // widgets.active.weak_bg_fill = self.style.main_color;
-                // widgets.active.expansion = 0.0;
                 ui.allocate_ui_with_layout(vec2(ui.available_width(), RULE_WIDGET_HEIGHT), Layout::top_down(Align::LEFT), |ui| {
-                    let dirty = ui.horizontal(|ui| {
-                        ui.add(H2::new(&self.rule.name));
-                        ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                            ui.checkbox(&mut self.rule.enabled, "Enabled")
-                        }).inner
-                    }).inner;
-                    ui.separator();
+                    let spacing = ui.spacing().item_spacing.y;
+                    ui.spacing_mut().item_spacing.y = 0.0;
 
-                    ui.columns(2, |columns| {
-                        columns[0].add(RuleInfoWidget::new(self.rule, self.style));
-                        columns[1].add(RuleFolderPreviewWidget::new(self.rule, self.style));
+                    let header = ui.scope_builder(UiBuilder::new().sense(Sense::click()), |ui| {
+                        let background = if ui.response().hovered() {
+                            Color32::from_gray(40)
+                        } else {
+                            Color32::TRANSPARENT
+                        };
+
+                        let header_frame = Frame::NONE
+                            .fill(background)
+                            .inner_margin(8)
+                            .corner_radius(CornerRadius {
+                                nw: radius.nw.saturating_sub(1),
+                                ne: radius.ne.saturating_sub(1),
+                                sw: 0,
+                                se: 0,
+                            });
+
+                        header_frame.show(ui, |ui| {
+                            ui.horizontal(|ui| {
+                                ui.add(H2::new(&self.rule.name));
+
+                                let direction = if self.rule.collapsed {
+                                    Direction::Down
+                                } else {
+                                    Direction::Up
+                                };
+                                ui.add(CollapseWidget::new(direction));
+
+                                ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                                    ui.checkbox(&mut self.rule.enabled, "Enabled")
+                                }).inner
+                            }).inner
+                        }).inner
                     });
-            
+
+                    ui.add(Separator::default().spacing(1.0));
+                    ui.spacing_mut().item_spacing.y = spacing;
+
+                    Frame::NONE.inner_margin(8).show(ui, |ui| {
+                        ui.columns(2, |columns| {
+                            columns[0].add(RuleInfoWidget::new(self.rule, self.style));
+                            columns[1].add(RuleFolderPreviewWidget::new(self.rule, self.style));
+                        });
+                    });
+
                     // ui.allocate_ui_with_layout(vec2(ui.available_width(), 46.0), Layout::left_to_right(Align::Center), |ui| {
                     //     ui.add(H2::new("Tags"));
             
@@ -178,10 +215,25 @@ impl Widget for RuleWidget<'_> {
                     //     }
             
                     // });
-            
+                    if header.response.clicked() {
+                        self.rule.collapsed = !self.rule.collapsed;
+                    }
+
+                    header.response.on_hover_cursor(CursorIcon::PointingHand);
+
+                    let dirty = header.inner;
                     dirty
                 }).inner
             }).inner
-        }).inner
+        });
+
+        let mut response = result.response;
+
+        if result.inner.changed() {
+            response.mark_changed();
+        }
+
+        response.on_hover_cursor(CursorIcon::PointingHand)
+
     }
 }

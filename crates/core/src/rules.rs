@@ -74,6 +74,7 @@ impl Mapping {
 pub struct Rule {
     pub name: String,
     pub enabled: bool,
+    pub collapsed: bool,
     pub to: Option<PathBuf>,
     pub tags: Vec<Tag>,
 }
@@ -83,6 +84,7 @@ impl Rule {
         Self {
             name,
             enabled,
+            collapsed: false,
             to: None,
             tags: vec![]
         }
