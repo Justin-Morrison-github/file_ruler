@@ -1,24 +1,25 @@
 use std::path::PathBuf;
 
-use eframe::egui::{self, Align, Button, Color32, ComboBox, CornerRadius, Frame, Id, Layout, Margin, Modal, ModalResponse, Response, RichText, Stroke, Ui, Widget, vec2};
+use eframe::egui::{self, Align, Button, ComboBox, CornerRadius, Frame, Id, Layout, Margin, Modal, ModalResponse, Response, RichText, Stroke, Ui, Widget, vec2};
 use organizer_core::{rules::Rule, tag::{Tag, TagType}};
 
 use crate::{FilePicker, style::{H1, H2, SimpleButton, Style}};
 
 pub struct TagWidget<'a> {
     tag: &'a Tag,
+    style: &'a Style,
 }
 
 impl<'a> TagWidget<'a> {
-    fn new(tag: &'a Tag) -> Self {
-        Self { tag }
+    pub fn new(tag: &'a Tag, style: &'a Style) -> Self {
+        Self { tag, style }
     }
 }
 
 impl Widget for TagWidget<'_> {
     fn ui(self, ui: &mut Ui) -> Response {
         Frame::NONE
-            .stroke(Stroke::new(1.0, Color32::GRAY))
+            .stroke(Stroke::new(self.style.stroke_width, self.style.tag_stroke_color))
             .corner_radius(CornerRadius::same(6))
             .inner_margin(Margin::same(8))
             .show(ui, |ui| {

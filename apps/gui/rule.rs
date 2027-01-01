@@ -1,4 +1,4 @@
-use eframe::egui::{Align, Button, Color32, CornerRadius, CursorIcon, Direction, Frame, Layout, Response, RichText, Sense, Separator, Stroke, Ui, UiBuilder, Widget, vec2};
+use eframe::egui::{Align, CornerRadius, CursorIcon, Direction, Frame, Layout, Response, Sense, Separator, Ui, UiBuilder, Widget, vec2};
 use organizer_core::rules::Rule;
 
 use crate::{FilePicker, style::{CollapseWidget, CollapseDirection, FolderRow, H2, Style}, tag::TagEditor};
@@ -25,20 +25,14 @@ impl Widget for AddRuleWidget <'_> {
             let response = ui.response();
 
             let background = if response.is_pointer_button_down_on() {
-                    self.style.main_color
+                self.style.main_color
             } else if response.hovered() {
-                    Color32::from_gray(40)
+                self.style.hover_color
             } else {
-                    Color32::TRANSPARENT
+                self.style.rule_background
             };
-            
-            let radius = self.style.corner_radius;
-            let frame = Frame::NONE
-                .fill(background)
-                .stroke(Stroke::new(1.0, Color32::from_white_alpha(75)))
-                .corner_radius(radius);
 
-            frame.show(ui, |ui| {
+            self.style.rule_frame(background).show(ui, |ui| {
                 ui.allocate_ui_with_layout(vec2(ui.available_width(), RULE_WIDGET_HEIGHT), Layout::centered_and_justified(Direction::TopDown), |ui| {
                     ui.label("Add Rule")
                 })
@@ -121,18 +115,13 @@ impl Widget for RuleWidget<'_> {
             ui.style_mut().interaction.selectable_labels = false;
 
             let background = if ui.response().hovered() {
-                Color32::from_gray(40)
+                self.style.hover_color
             } else {
-                Color32::TRANSPARENT
+                self.style.rule_background
             };
             
             let radius = self.style.corner_radius;
-            let frame = Frame::NONE
-                .fill(background)
-                .stroke(Stroke::new(1.0, Color32::from_white_alpha(75)))
-                .corner_radius(radius);
-
-            frame.show(ui, |ui| {
+            self.style.rule_frame(background).show(ui, |ui| {
                 ui.set_min_height(RULE_WIDGET_HEIGHT);
 
                 ui.allocate_ui_with_layout(vec2(ui.available_width(), RULE_WIDGET_HEIGHT), Layout::top_down(Align::LEFT), |ui| {
@@ -141,9 +130,9 @@ impl Widget for RuleWidget<'_> {
 
                     let header = ui.scope_builder(UiBuilder::new().sense(Sense::click()), |ui| {
                         let background = if ui.response().hovered() {
-                            Color32::from_gray(40)
+                            self.style.hover_color
                         } else {
-                            Color32::TRANSPARENT
+                            self.style.rule_background
                         };
 
                         let header_frame = Frame::NONE
@@ -189,7 +178,7 @@ impl Widget for RuleWidget<'_> {
             
                     //     for tag in &self.rule.tags {
                     //         if tag.enabled() {
-                    //             ui.add(TagWidget::new(tag));
+                    //             ui.add(TagWidget::new(tag, self.style));
                     //         }
                     //     }
                     //     if self.rule.tags.len() < 3 && ui.add(IconButton::new("+", self.style)).clicked() {

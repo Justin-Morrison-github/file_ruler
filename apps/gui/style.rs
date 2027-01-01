@@ -1,19 +1,44 @@
-use eframe::egui::{Button, Color32, CornerRadius, Frame, Image, Margin, Rect, Response, RichText, Ui, Widget, include_image, pos2, vec2};
+use eframe::egui::{Button, Color32, CornerRadius, Frame, Image, Margin, Rect, Response, RichText, Stroke, Ui, Widget, include_image, pos2, vec2};
+
+const MAIN_GREEN: &str = "#007866";
+const HOVER_GRAY: &str = "#282828";
+const RULE_BACKGROUND: &str = "#00000000"; // Transparent
+const RULE_STROKE: &str = "#FFFFFF4B";
+const TAG_STROKE: &str = "#A0A0A0";
+const BUTTON_TEXT: &str = "#FFFFFF";
 
 pub struct Style {
     pub main_color: Color32,
-    pub corner_radius: CornerRadius
+    pub hover_color: Color32,
+    pub rule_background: Color32,
+    pub stroke_color: Color32,
+    pub tag_stroke_color: Color32,
+    pub button_text_color: Color32,
+    pub stroke_width: f32,
+    pub corner_radius: CornerRadius,
 }
-
-const MAIN_GREEN: &str = "#007866";
-
 
 impl Default for Style {
     fn default() -> Self {
-        Self { 
-            main_color : Color32::from_hex(MAIN_GREEN).unwrap(),
-            corner_radius: CornerRadius { nw: 8, ne: 8, sw: 8, se: 8 }
+        Self {
+            main_color: Color32::from_hex(MAIN_GREEN).unwrap(),
+            hover_color: Color32::from_hex(HOVER_GRAY).unwrap(),
+            rule_background: Color32::from_hex(RULE_BACKGROUND).unwrap(),
+            stroke_color: Color32::from_hex(RULE_STROKE).unwrap(),
+            tag_stroke_color: Color32::from_hex(TAG_STROKE).unwrap(),
+            button_text_color: Color32::from_hex(BUTTON_TEXT).unwrap(),
+            stroke_width: 1.0,
+            corner_radius: CornerRadius::same(8),
         }
+    }
+}
+
+impl Style {
+    pub fn rule_frame(&self, background: Color32) -> Frame {
+        Frame::NONE
+            .fill(background)
+            .stroke(Stroke::new(self.stroke_width, self.stroke_color))
+            .corner_radius(self.corner_radius)
     }
 }
 
@@ -89,7 +114,7 @@ impl Widget for SimpleButton <'_>{
    fn ui(self, ui: &mut Ui) -> Response {
         ui.style_mut().spacing.button_padding = vec2(6.0, 6.0);
         let btn = Button::new(
-            RichText::new(&self.text).size(16.0).color(Color32::WHITE),
+            RichText::new(&self.text).size(16.0).color(self.style.button_text_color),
         )
         .fill(self.style.main_color)
         .corner_radius(self.style.corner_radius);
@@ -115,7 +140,7 @@ impl Widget for IconButton <'_>{
    fn ui(self, ui: &mut Ui) -> Response {
             ui.style_mut().spacing.button_padding = vec2(6.0, 6.0);
             let btn = Button::new(
-                RichText::new(&self.icon).size(20.0).color(Color32::WHITE),
+                RichText::new(&self.icon).size(20.0).color(self.style.button_text_color),
             )
             .fill(self.style.main_color)
             .corner_radius(self.style.corner_radius);
