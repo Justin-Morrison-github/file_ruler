@@ -1,7 +1,7 @@
-use eframe::egui::{Align, Button, Color32, CornerRadius, CursorIcon, Frame, Layout, Response, RichText, Sense, Separator, Stroke, Ui, UiBuilder, Widget, vec2};
+use eframe::egui::{Align, Button, Color32, CornerRadius, CursorIcon, Direction, Frame, Layout, Response, RichText, Sense, Separator, Stroke, Ui, UiBuilder, Widget, vec2};
 use organizer_core::rules::Rule;
 
-use crate::{FilePicker, style::{CollapseWidget, Direction, FolderRow, H2, Style}, tag::TagEditor};
+use crate::{FilePicker, style::{CollapseWidget, CollapseDirection, FolderRow, H2, Style}, tag::TagEditor};
 
 pub const RULE_WIDGET_HEIGHT: f32 = 120.0;
 
@@ -17,37 +17,35 @@ impl <'a> AddRuleWidget <'a>{
 
 impl Widget for AddRuleWidget <'_> {
     fn ui(self, ui: &mut Ui) -> Response {
-        ui.scope(|ui| {
-            ui.set_min_height(RULE_WIDGET_HEIGHT);
-            ui.spacing_mut().item_spacing.y = 0.0;
-            ui.add(Separator::default().spacing(1.0));
+        ui.set_min_height(RULE_WIDGET_HEIGHT);
 
-            let widgets = &mut ui.visuals_mut().widgets;
+        let result = ui.scope_builder(UiBuilder::new().sense(Sense::click()), |ui| {
+            ui.style_mut().interaction.selectable_labels = false;
 
-            // Default
-            widgets.inactive.weak_bg_fill = Color32::TRANSPARENT;
+            let response = ui.response();
 
-            // Hovered
-            widgets.hovered.weak_bg_fill = Color32::from_gray(40);
-            widgets.hovered.expansion = 0.0;
+            let background = if response.is_pointer_button_down_on() {
+                    self.style.main_color
+            } else if response.hovered() {
+                    Color32::from_gray(40)
+            } else {
+                    Color32::TRANSPARENT
+            };
+            
+            let radius = self.style.corner_radius;
+            let frame = Frame::NONE
+                .fill(background)
+                .stroke(Stroke::new(1.0, Color32::from_white_alpha(75)))
+                .corner_radius(radius);
 
-            // Pressed
-            widgets.active.weak_bg_fill = self.style.main_color;
-            widgets.active.expansion = 0.0;
+            frame.show(ui, |ui| {
+                ui.allocate_ui_with_layout(vec2(ui.available_width(), RULE_WIDGET_HEIGHT), Layout::centered_and_justified(Direction::TopDown), |ui| {
+                    ui.label("Add Rule")
+                })
+            })
+        });
 
-            let r = ui.add_sized(
-                vec2(ui.available_width(), RULE_WIDGET_HEIGHT),
-                Button::new(
-                    RichText::new("+").size(24.0).color(Color32::WHITE),
-                )
-                .corner_radius(0)
-                .stroke(Stroke::NONE)
-            );
-
-            ui.add(Separator::default().spacing(1.0));
-
-            r
-        }).inner
+        result.response
     }
 }
 
@@ -131,7 +129,7 @@ impl Widget for RuleWidget<'_> {
             let radius = self.style.corner_radius;
             let frame = Frame::NONE
                 .fill(background)
-                .stroke(Stroke::new(1.0, Color32::GRAY))
+                .stroke(Stroke::new(1.0, Color32::from_white_alpha(75)))
                 .corner_radius(radius);
 
             frame.show(ui, |ui| {
@@ -163,9 +161,9 @@ impl Widget for RuleWidget<'_> {
                                 ui.add(H2::new(&self.rule.name));
 
                                 let direction = if self.rule.collapsed {
-                                    Direction::Down
+                                    CollapseDirection::Down
                                 } else {
-                                    Direction::Up
+                                    CollapseDirection::Up
                                 };
                                 ui.add(CollapseWidget::new(direction));
 

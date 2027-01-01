@@ -1,7 +1,7 @@
 use std::fmt;
 use std::path::PathBuf;
 
-use eframe::egui::{self, Align, Button, CentralPanel, Color32, Layout, Margin, Panel, Response, RichText, Stroke, Ui, Widget, vec2};
+use eframe::egui::{self, Align, Button, CentralPanel, Layout, Margin, Panel, Response, RichText, Stroke, Ui, Widget, vec2};
 use eframe::{App as EframeApp, Frame, Result as EframeResult, run_native};
 
 use organizer_core::rules::{Rule, RuleHandler};
