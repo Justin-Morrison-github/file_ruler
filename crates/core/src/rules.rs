@@ -1,5 +1,4 @@
 use anyhow::{Context, Result};
-use chrono::NaiveDate;
 use serde::{Deserialize, Serialize};
 use std::{
     fs::{self, File, OpenOptions}, io::{self, BufReader, Read, Write}, path::{Path, PathBuf},
@@ -70,7 +69,15 @@ impl Mapping {
     }
 }
 
-#[derive(Deserialize, Serialize, Debug)]
+#[derive(Debug)]
+pub enum RuleAction {
+    Edit,
+    Save,
+    Cancel,
+    EnableChanged
+}
+
+#[derive(Deserialize, Serialize, Debug, Clone)]
 pub struct Rule {
     pub name: String,
     pub enabled: bool,

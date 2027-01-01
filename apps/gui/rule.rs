@@ -1,9 +1,38 @@
-use eframe::egui::{Align, CornerRadius, CursorIcon, Direction, Frame, Layout, Response, Sense, Separator, Ui, UiBuilder, Widget, vec2};
-use organizer_core::rules::Rule;
+use eframe::egui::{Align, CornerRadius, CursorIcon, Direction, Frame, Id, Layout, Modal, ModalResponse, Response, Sense, Separator, Ui, UiBuilder, Widget, vec2};
+use organizer_core::rules::{Rule, RuleAction};
 
-use crate::{FilePicker, style::{CollapseWidget, CollapseDirection, FolderRow, H2, Style}, tag::TagEditor};
+use crate::{FilePicker, style::{CollapseDirection, CollapseWidget, FolderRow, H1, H2, SimpleButton, Style}, tag::TagEditor};
 
 pub const RULE_WIDGET_HEIGHT: f32 = 120.0;
+
+#[derive(Debug, PartialEq)]
+pub enum RuleEditorMode {
+    Create,
+    Edit(usize) 
+}
+
+pub struct RuleEditor {
+    pub draft: Rule,
+    pub mode: RuleEditorMode,
+    pub error: Option<String>
+}
+
+impl RuleEditor {
+    pub fn new(draft: Rule, mode: RuleEditorMode) -> Self {
+        RuleEditor { 
+            draft, 
+            mode, 
+            error: None }
+    }
+
+    pub fn editing(&self) -> bool {
+        matches!(self.mode, RuleEditorMode::Edit(_))
+    }
+
+    pub fn creating(&self) -> bool {
+        matches!(self.mode, RuleEditorMode::Create)
+    }
+}
 
 pub struct AddRuleWidget <'a> {
     style: &'a Style
@@ -94,16 +123,20 @@ pub struct RuleWidget<'a> {
     pub style: &'a Style,
     pub rule_index: usize,
     pub tag_editor: &'a mut Option<TagEditor>,
+    pub editing: bool,
+    pub action: &'a mut Option<RuleAction>
 }
 
 impl <'a> RuleWidget <'a> {
-    pub fn new(rule: &'a mut Rule, file_picker: &'a mut FilePicker, style: &'a Style, rule_index: usize, tag_editor: &'a mut Option<TagEditor>) -> Self {
+    pub fn new(rule: &'a mut Rule, file_picker: &'a mut FilePicker, style: &'a Style, rule_index: usize, tag_editor: &'a mut Option<TagEditor>, editing: bool, action: &'a mut Option<RuleAction>) -> Self {
         RuleWidget { 
             rule, 
             file_picker, 
             style, 
             rule_index, 
-            tag_editor 
+            tag_editor,
+            editing,
+            action
         }
     }
 }
@@ -161,7 +194,12 @@ impl Widget for RuleWidget<'_> {
 
                         header_frame.show(ui, |ui| {
                             ui.horizontal(|ui| {
-                                ui.add(H2::new(&self.rule.name));
+
+                                if self.editing {
+                                    ui.text_edit_singleline(&mut self.rule.name);
+                                } else {
+                                    ui.add(H2::new(&self.rule.name));
+                                }
 
                                 let direction = if self.rule.collapsed {
                                     CollapseDirection::Down
@@ -171,7 +209,28 @@ impl Widget for RuleWidget<'_> {
                                 ui.add(CollapseWidget::new(direction));
 
                                 ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                                    ui.checkbox(&mut self.rule.enabled, "Enabled")
+                                    let x = ui.checkbox(&mut self.rule.enabled, "Enabled");
+                                    if x.changed() {
+                                        *self.action = Some(RuleAction::EnableChanged);
+                                    }
+
+                                    if self.editing {
+                                        let save = ui.add(SimpleButton::new("Save", &self.style));
+                                        if save.clicked() {
+                                            *self.action = Some(RuleAction::Save);
+                                        }
+
+                                        let cancel = ui.add(SimpleButton::new("Cancel", &self.style));
+                                        if cancel.clicked() {
+                                            *self.action = Some(RuleAction::Cancel);
+                                        }
+                                    } else {
+                                        let edit = ui.add(SimpleButton::new("Edit", &self.style));
+                                        if edit.clicked() {
+                                            *self.action = Some(RuleAction::Edit);
+                                        }
+                                    }
+                                    x
                                 }).inner
                             }).inner
                         }).inner

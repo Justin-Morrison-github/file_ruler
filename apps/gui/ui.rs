@@ -4,7 +4,7 @@ use std::path::PathBuf;
 use eframe::egui::{self, Align, Button, CentralPanel, Layout, Margin, Panel, Response, RichText, Stroke, Ui, Widget, vec2};
 use eframe::{App as EframeApp, Frame, Result as EframeResult, run_native};
 
-use organizer_core::rules::{Rule, RuleHandler};
+use organizer_core::rules::{Rule, RuleAction, RuleHandler};
 use organizer_core::history::{History, HistoryItem};
 use organizer_core::settings::{Settings};
 use anyhow::{Result};
@@ -12,7 +12,7 @@ use egui_file_dialog::FileDialog;
 use egui_extras::{Column, TableBuilder};
 use organizer_core::tag::{Tag, TagType};
 
-use crate::rule::{AddRuleWidget, RuleWidget};
+use crate::rule::{AddRuleWidget, RuleEditor, RuleEditorMode, RuleWidget};
 use crate::style::{H1, H2, IconButton, SimpleButton, Style};
 use crate::tag::TagEditor;
 
@@ -59,6 +59,7 @@ impl FilePicker {
 struct App {
     rule_handler: RuleHandler,
     tag_editor: Option<TagEditor>,
+    rule_editor: Option<RuleEditor>,
     active_page: Page,
     file_picker: FilePicker,
     settings: Settings,
@@ -74,6 +75,7 @@ impl App {
         Ok(Self {
             rule_handler,
             tag_editor: None,
+            rule_editor: None,
             active_page: Page::Rules,
             file_picker: FilePicker::new(),
             history: History::new(&settings),
@@ -139,6 +141,44 @@ impl App {
         ui.painter().vline(x, rect.y_range(), border);
     }
 
+    // fn handle_rule_editor_action(&self, action: Option<RuleAction>, rule: &mut Rule, rule_index: usize, editing: bool) -> bool {
+    //     let mut dirty = false;
+        
+    //     if action.is_some() {
+    //         println!("{:?}", action);
+    //     }
+
+    //     match action {
+    //         Some(RuleAction::Edit) => {
+    //             if self.rule_editor.is_none() {
+    //                 self.rule_editor = Some(RuleEditor::new(
+    //                     rule.clone(),
+    //                     RuleEditorMode::Edit(rule_index),
+    //                 ));
+    //             }
+    //         },
+    //         Some(RuleAction::Save) => {
+    //             if let Some(editor) = self.rule_editor.take() {
+    //                 *rule = editor.draft;
+    //                 dirty = true;
+    //             }
+                
+    //         },
+    //         Some(RuleAction::EnableChanged) => {
+    //             if !editing {
+    //                 dirty = true;
+    //             }
+                
+    //         },
+    //         Some(RuleAction::Cancel) => {
+    //             self.rule_editor = None;
+    //         },
+    //         None => {},
+    //     }
+
+    //     dirty
+    // }
+
     fn rules_page(&mut self, ui: &mut Ui) {
         ui.with_layout(Layout::top_down_justified(Align::LEFT), |ui| { 
             ui.horizontal(|ui| {
@@ -151,37 +191,95 @@ impl App {
                 ui.add(H1::new("Rules"));
             });
             
-            // ui.separator();
-
             let mut dirty = false;
 
             for (rule_index, rule) in self.rule_handler.rules.iter_mut().enumerate() {
-                let response = ui.add(RuleWidget::new(
+                let mut action: Option<RuleAction> = None;
+
+                let editing = match &self.rule_editor {
+                    Some(editor) => editor.mode == RuleEditorMode::Edit(rule_index),
+                    None => false,
+                };
+
+                ui.add(RuleWidget::new(
                     rule,
                     &mut self.file_picker,
                     &self.style,
                     rule_index,
                     &mut self.tag_editor,
+                    editing,
+                    &mut action
                 ));
 
-                dirty |= response.changed();
+                if action.is_some() {
+                    println!("{:?}", action);
+                }
 
-                if response.clicked() {
-                    println!("Clicked Rule: {}", rule_index);
+                match action {
+                    Some(RuleAction::Edit) => {
+                        if self.rule_editor.is_none() {
+                            self.rule_editor = Some(RuleEditor::new(
+                                rule.clone(),
+                                RuleEditorMode::Edit(rule_index),
+                            ));
+                        }
+                    },
+                    Some(RuleAction::Save) => {
+                        if let Some(editor) = self.rule_editor.take() {
+                            *rule = editor.draft;
+                            dirty = true;
+                        }
+                        
+                    },
+                    Some(RuleAction::EnableChanged) => {
+                        if !editing {
+                            dirty = true;
+                        }
+                        
+                    },
+                    Some(RuleAction::Cancel) => {
+                        self.rule_editor = None;
+                    },
+                    None => {},
                 }
             }
 
-            ui.add(AddRuleWidget::new(&self.style));
+            // Render a new rule separately at the bottom
+            if let Some(editor) = &mut self.rule_editor && editor.creating() {
+                let mut action: Option<RuleAction> = None;
+                // Render editor.draft with editing = true
+                ui.add(RuleWidget::new(
+                    &mut editor.draft,
+                    &mut self.file_picker,
+                    &self.style,
+                    0,
+                    &mut self.tag_editor,
+                    true,
+                    &mut action
+                ));
 
-            if let Some(editor) = &mut self.tag_editor {
-                let modal = editor.show(ui, &self.style, &self.rule_handler.rules);
-                let closed = modal.should_close();
-                if let Some(tag) = modal.inner {
-                    self.rule_handler.rules[editor.rule_index].add_tag(tag);
-                    dirty = true;
+                if action.is_some() {
+                    println!("{:?}", action);
                 }
-                if closed {
-                    self.tag_editor = None;
+
+                match action {
+                    Some(RuleAction::Save) => {
+                        if let Some(editor) = self.rule_editor.take() {
+                            self.rule_handler.rules.push(editor.draft);
+                            dirty = true;
+                        }
+                        
+                    },
+                    Some(RuleAction::Cancel) => {
+                        self.rule_editor = None;
+                    },
+                    _ => {},
+                }
+            }
+
+            if self.rule_editor.is_none() {
+                if ui.add(AddRuleWidget::new(&self.style)).clicked() {
+                    self.rule_editor = Some(RuleEditor::new(Rule::new(String::new(), true), RuleEditorMode::Create));
                 }
             }
 
