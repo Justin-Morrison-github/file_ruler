@@ -3,7 +3,7 @@ use std::path::PathBuf;
 use eframe::egui::{self, Align, Button, ComboBox, CornerRadius, Frame, Id, Layout, Margin, Modal, ModalResponse, Response, RichText, Stroke, Ui, Widget, vec2};
 use organizer_core::{rules::Rule, tag::{Tag, TagType}};
 
-use crate::{FilePicker, style::{H1, H2, SimpleButton, Style}};
+use crate::{style::{H1, H2, SimpleButton, Style}};
 
 pub struct TagWidget<'a> {
     tag: &'a Tag,

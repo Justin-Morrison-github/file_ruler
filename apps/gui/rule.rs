@@ -1,4 +1,5 @@
 use eframe::egui::{Align, CornerRadius, CursorIcon, Direction, Frame, Id, Layout, Modal, ModalResponse, Response, Sense, Separator, Ui, UiBuilder, Widget, vec2};
+use egui_file_dialog::FileDialog;
 use organizer_core::rules::{Rule, RuleAction};
 
 use crate::{FilePicker, style::{CollapseDirection, CollapseWidget, FolderRow, H1, H2, SimpleButton, Style}, tag::TagEditor};
@@ -119,7 +120,7 @@ impl Widget for RuleFolderPreviewWidget <'_> {
 
 pub struct RuleWidget<'a> {
     pub rule: &'a mut Rule,
-    pub file_picker: &'a mut FilePicker,
+    pub file_dialog: &'a mut FileDialog,
     pub style: &'a Style,
     pub rule_index: usize,
     pub tag_editor: &'a mut Option<TagEditor>,
@@ -128,10 +129,10 @@ pub struct RuleWidget<'a> {
 }
 
 impl <'a> RuleWidget <'a> {
-    pub fn new(rule: &'a mut Rule, file_picker: &'a mut FilePicker, style: &'a Style, rule_index: usize, tag_editor: &'a mut Option<TagEditor>, editing: bool, action: &'a mut Option<RuleAction>) -> Self {
+    pub fn new(rule: &'a mut Rule, file_dialog: &'a mut FileDialog, style: &'a Style, rule_index: usize, tag_editor: &'a mut Option<TagEditor>, editing: bool, action: &'a mut Option<RuleAction>) -> Self {
         RuleWidget { 
             rule, 
-            file_picker, 
+            file_dialog, 
             style, 
             rule_index, 
             tag_editor,
@@ -265,15 +266,15 @@ impl Widget for RuleWidget<'_> {
                     // ui.horizontal(|ui| {
                     //     ui.label(RichText::new("Destination").heading().size(16.0).strong());
             
-                    //     self.file_picker.dialog.update(ui);
+                    //     self.file_dialog.dialog.update(ui);
             
-                    //     if let Some(file) = self.file_picker.dialog.take_picked() {
+                    //     if let Some(file) = self.file_dialog.dialog.take_picked() {
                     //         self.rule.to = Some(file);
                     //     }
             
                     //     let button = ui.button(self.rule.format_to());
                     //     if button.clicked() {
-                    //         self.file_picker.dialog.pick_directory();
+                    //         self.file_dialog.dialog.pick_directory();
                     //     }
             
                     // });

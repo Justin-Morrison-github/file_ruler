@@ -43,25 +43,12 @@ impl Page {
     const ALL: [Page; 3] = [Page::Rules, Page::History, Page::Settings];
 }
 
-struct FilePicker {
-    dialog: FileDialog,
-}
-
-impl FilePicker {
-    fn new() -> Self {
-        Self {
-            dialog: FileDialog::new(),
-        }
-    }
-}
-
-
 struct App {
     rule_handler: RuleHandler,
     tag_editor: Option<TagEditor>,
     rule_editor: Option<RuleEditor>,
     active_page: Page,
-    file_picker: FilePicker,
+    file_dialog: FileDialog,
     settings: Settings,
     style: Style,
     nav_bar_collapsed: bool,
@@ -77,7 +64,7 @@ impl App {
             tag_editor: None,
             rule_editor: None,
             active_page: Page::Rules,
-            file_picker: FilePicker::new(),
+            file_dialog: FileDialog::new(),
             history: History::new(&settings),
             settings,
             style: Style::default(),
@@ -203,7 +190,7 @@ impl App {
 
                 ui.add(RuleWidget::new(
                     rule,
-                    &mut self.file_picker,
+                    &mut self.file_dialog,
                     &self.style,
                     rule_index,
                     &mut self.tag_editor,
@@ -250,7 +237,7 @@ impl App {
                 // Render editor.draft with editing = true
                 ui.add(RuleWidget::new(
                     &mut editor.draft,
-                    &mut self.file_picker,
+                    &mut self.file_dialog,
                     &self.style,
                     0,
                     &mut self.tag_editor,
