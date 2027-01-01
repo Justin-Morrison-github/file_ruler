@@ -74,6 +74,7 @@ pub enum RuleAction {
     Edit,
     Save,
     Cancel,
+    Delete,
     EnableChanged
 }
 

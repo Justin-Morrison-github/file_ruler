@@ -2,7 +2,7 @@ use eframe::egui::{Align, CornerRadius, CursorIcon, Direction, Frame, Id, Layout
 use egui_file_dialog::FileDialog;
 use organizer_core::rules::{Rule, RuleAction};
 
-use crate::{FilePicker, style::{CollapseDirection, CollapseWidget, FolderRow, H1, H2, SimpleButton, Style}, tag::TagEditor};
+use crate::{style::{CollapseDirection, CollapseWidget, DeleteButton, FolderRow, H1, H2, SimpleButton, Style}, tag::TagEditor};
 
 pub const RULE_WIDGET_HEIGHT: f32 = 120.0;
 
@@ -224,6 +224,11 @@ impl Widget for RuleWidget<'_> {
                                         let cancel = ui.add(SimpleButton::new("Cancel", &self.style));
                                         if cancel.clicked() {
                                             *self.action = Some(RuleAction::Cancel);
+                                        }
+
+                                        let delete = ui.add(DeleteButton::new("Delete", &self.style));
+                                        if delete.clicked() {
+                                            *self.action = Some(RuleAction::Delete);
                                         }
                                     } else {
                                         let edit = ui.add(SimpleButton::new("Edit", &self.style));

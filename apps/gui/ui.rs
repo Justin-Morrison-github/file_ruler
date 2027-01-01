@@ -10,10 +10,9 @@ use organizer_core::settings::{Settings};
 use anyhow::{Result};
 use egui_file_dialog::FileDialog;
 use egui_extras::{Column, TableBuilder};
-use organizer_core::tag::{Tag, TagType};
 
 use crate::rule::{AddRuleWidget, RuleEditor, RuleEditorMode, RuleWidget};
-use crate::style::{H1, H2, IconButton, SimpleButton, Style};
+use crate::style::{H1, H2, SimpleButton, Style};
 use crate::tag::TagEditor;
 
 mod style;
@@ -226,6 +225,13 @@ impl App {
                     },
                     Some(RuleAction::Cancel) => {
                         self.rule_editor = None;
+                    },
+                    Some(RuleAction::Delete) => {
+                        if let Some(editor) = self.rule_editor.take() {
+                            println!("Delete");
+                            // self.rule_handler.rules.remove(rule_index);
+                            dirty = true;
+                        }
                     },
                     None => {},
                 }

@@ -1,4 +1,4 @@
-use eframe::egui::{Button, Color32, CornerRadius, Frame, Image, Margin, Rect, Response, RichText, Stroke, Ui, Widget, include_image, pos2, vec2};
+use eframe::egui::{Button, Color32, CornerRadius, Frame, Image, Margin, Rect, Response, RichText, Stroke, Ui, Vec2, Widget, include_image, pos2, vec2};
 
 const MAIN_GREEN: &str = "#007866";
 const HOVER_GRAY: &str = "#282828";
@@ -6,6 +6,7 @@ const RULE_BACKGROUND: &str = "#00000000"; // Transparent
 const RULE_STROKE: &str = "#FFFFFF4B";
 const TAG_STROKE: &str = "#A0A0A0";
 const BUTTON_TEXT: &str = "#FFFFFF";
+const DELETE_RED: &str = "#ff0000";
 
 pub struct Style {
     pub main_color: Color32,
@@ -14,6 +15,7 @@ pub struct Style {
     pub stroke_color: Color32,
     pub tag_stroke_color: Color32,
     pub button_text_color: Color32,
+    pub delete_color: Color32,
     pub stroke_width: f32,
     pub corner_radius: CornerRadius,
 }
@@ -27,6 +29,7 @@ impl Default for Style {
             stroke_color: Color32::from_hex(RULE_STROKE).unwrap(),
             tag_stroke_color: Color32::from_hex(TAG_STROKE).unwrap(),
             button_text_color: Color32::from_hex(BUTTON_TEXT).unwrap(),
+            delete_color: Color32::from_hex(DELETE_RED).unwrap(),
             stroke_width: 1.0,
             corner_radius: CornerRadius::same(8),
         }
@@ -96,8 +99,7 @@ impl Widget for H3 {
     }     
 }
 
-
-
+pub const BUTTON_PADDING: Vec2 = vec2(6.0, 6.0);
 
 pub struct SimpleButton<'a> {
     text: String,
@@ -112,7 +114,7 @@ impl <'a> SimpleButton <'a>  {
 
 impl Widget for SimpleButton <'_>{
    fn ui(self, ui: &mut Ui) -> Response {
-        ui.style_mut().spacing.button_padding = vec2(6.0, 6.0);
+        ui.style_mut().spacing.button_padding = BUTTON_PADDING;
         let btn = Button::new(
             RichText::new(&self.text).size(16.0).color(self.style.button_text_color),
         )
@@ -123,32 +125,37 @@ impl Widget for SimpleButton <'_>{
     }     
 }
 
-pub struct IconButton<'a> {
-    icon: String,
+pub struct DeleteButton<'a> {
+    text: String,
     style: &'a Style
 }
 
-impl <'a> IconButton <'a>  {
-    pub fn new(icon: &str, style: &'a Style) -> Self {
-        Self { icon: icon.to_owned(), style }
+impl <'a> DeleteButton <'a>  {
+    pub fn new(text: &str, style: &'a Style) -> Self {
+        Self {
+            text: text.to_owned(), 
+            style 
+        }
     }
 }
 
-pub const ICON_BUTTON_SIZE: f32 = 32.0;
-
-impl Widget for IconButton <'_>{
+impl Widget for DeleteButton <'_>{
    fn ui(self, ui: &mut Ui) -> Response {
-            ui.style_mut().spacing.button_padding = vec2(6.0, 6.0);
-            let btn = Button::new(
-                RichText::new(&self.icon).size(20.0).color(self.style.button_text_color),
-            )
-            .fill(self.style.main_color)
-            .corner_radius(self.style.corner_radius);
+        ui.scope(|ui| {
+            ui.style_mut().spacing.button_padding = BUTTON_PADDING;
 
-            ui.add_sized([ICON_BUTTON_SIZE, ICON_BUTTON_SIZE], btn)
-    }     
+            let image = Image::new(include_image!("assets/trash.svg")).fit_to_exact_size(vec2(16.0, 16.0));
+
+            let text = RichText::new(self.text).size(16.0).color(self.style.button_text_color);
+
+            let btn = Button::image_and_text(image, text)
+                .fill(self.style.delete_color)
+                .corner_radius(self.style.corner_radius);
+    
+            ui.add(btn)
+        }).inner
+    }       
 }
-
 
 
 /// One folder in a path. Depth zero is the root, with no connector.
