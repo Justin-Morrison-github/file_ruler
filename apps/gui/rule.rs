@@ -1,8 +1,8 @@
-use eframe::egui::{Align, Color32, CornerRadius, CursorIcon, Direction, FontId, Frame, Id, Layout, Margin, Modal, ModalResponse, Response, Sense, Separator, Stroke, TextEdit, Ui, UiBuilder, Widget, vec2};
+use eframe::egui::{Align, Color32, CornerRadius, CursorIcon, Direction, FontId, Frame, Grid, Id, Layout, Margin, Modal, ModalResponse, Response, RichText, Sense, Separator, Stroke, TextEdit, Ui, UiBuilder, Widget, vec2};
 use egui_file_dialog::FileDialog;
 use organizer_core::rules::{Rule, RuleAction};
 
-use crate::{style::{CollapseDirection, CollapseWidget, DeleteButton, FolderRow, H1, H2, SimpleButton, Style, TextInput}, tag::TagEditor};
+use crate::{style::{CollapseDirection, CollapseWidget, DeleteButton, FolderRow, H1, H2, H3, SimpleButton, Style, TextInput}, tag::TagEditor};
 
 pub const RULE_WIDGET_HEIGHT: f32 = 120.0;
 
@@ -86,11 +86,57 @@ impl <'a> RuleInfoWidget <'a> {
             style
         }
     }
+
+    fn tag(&self, ui: &mut Ui, text: &str) -> Response {
+        Frame::NONE
+            .fill(self.style.main_color)
+            .corner_radius(6)
+            .inner_margin(Margin::symmetric(8, 4))
+            .show(ui, |ui| {
+                ui.label(
+                    RichText::new(text)
+                        .monospace()
+                        .color(self.style.button_text_color)
+                        .size(16.0)
+                );
+            }).response
+    }
 }
 
 impl Widget for RuleInfoWidget <'_> {
     fn ui(self, ui: &mut Ui) -> Response {
-        ui.label("RuleInfoWidget")
+        ui.scope(|ui| {
+            ui.horizontal( |ui| {
+                ui.spacing_mut().item_spacing.x = 12.0;
+
+                
+                if let Some(anchor) = &self.rule.anchor {
+                    ui.vertical(|ui| {
+                        ui.add(H2::new("Anchor"));
+                        if !anchor.alias.is_empty() {
+                            self.tag(ui, &anchor.alias);
+                        } else {
+                            self.tag(ui, &anchor.path.to_str().expect("Path error"));
+                        }
+                    });
+                }
+                
+                if let Some(sub_tag_1) = &self.rule.get_sub_tag(0) {
+                    ui.vertical(|ui| {
+                        ui.add(H2::new("Tag"));
+                        self.tag(ui, &sub_tag_1.alias);
+                    });
+                }
+                  if let Some(sub_tag_2) = &self.rule.get_sub_tag(1) {
+                    ui.vertical(|ui| {
+                        ui.add(H2::new("Tag"));
+                        self.tag(ui, &sub_tag_2.alias);
+                    });
+
+                }
+            }).response
+
+        }).inner
     }
 }
 struct RuleFolderPreviewWidget <'a> {
@@ -111,8 +157,14 @@ impl <'a> RuleFolderPreviewWidget <'a> {
 impl Widget for RuleFolderPreviewWidget <'_> {
     fn ui(self, ui: &mut Ui) -> Response {
         ui.vertical(|ui| {
-            for (depth, folder) in ["~/UNI", "01", "Calculus"].into_iter().enumerate() {
-                ui.add(FolderRow::new(folder, depth));
+            if let Some(anchor) = &self.rule.anchor {
+                ui.add(FolderRow::new(&anchor.string(), 0));
+            }
+
+            let mut depth: usize = 1;
+            for subtag in &self.rule.sub_tags {
+                ui.add(FolderRow::new(&subtag.real, depth));
+                depth +=1;
             }
         }).response
     }
@@ -123,19 +175,21 @@ pub struct RuleWidget<'a> {
     pub file_dialog: &'a mut FileDialog,
     pub style: &'a Style,
     pub rule_index: usize,
-    pub tag_editor: &'a mut Option<TagEditor>,
+    // pub tag_editor: &'a mut Option<TagEditor>,
     pub editing: bool,
     pub action: &'a mut Option<RuleAction>
 }
 
 impl <'a> RuleWidget <'a> {
-    pub fn new(rule: &'a mut Rule, file_dialog: &'a mut FileDialog, style: &'a Style, rule_index: usize, tag_editor: &'a mut Option<TagEditor>, editing: bool, action: &'a mut Option<RuleAction>) -> Self {
+    pub fn new(rule: &'a mut Rule, file_dialog: &'a mut FileDialog, style: &'a Style, rule_index: usize, 
+    // tag_editor: &'a mut Option<TagEditor>, 
+    editing: bool, action: &'a mut Option<RuleAction>) -> Self {
         RuleWidget { 
             rule, 
             file_dialog, 
             style, 
             rule_index, 
-            tag_editor,
+            // tag_editor,
             editing,
             action
         }

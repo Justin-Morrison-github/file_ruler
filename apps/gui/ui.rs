@@ -43,7 +43,7 @@ impl Page {
 
 struct App {
     rule_handler: RuleHandler,
-    tag_editor: Option<TagEditor>,
+    // tag_editor: Option<TagEditor>,
     rule_editor: Option<RuleEditor>,
     active_page: Page,
     file_dialog: FileDialog,
@@ -58,7 +58,7 @@ impl App {
         let rule_handler = RuleHandler::new(&settings)?;
         Ok(Self {
             rule_handler,
-            tag_editor: None,
+            // tag_editor: None,
             rule_editor: None,
             active_page: Page::Rules,
             file_dialog: FileDialog::new(),
@@ -159,7 +159,7 @@ impl App {
                     &mut self.file_dialog,
                     &self.style,
                     rule_index,
-                    &mut self.tag_editor,
+                    // &mut self.tag_editor,
                     editing,
                     &mut action
                 ));
@@ -213,7 +213,7 @@ impl App {
                     &mut self.file_dialog,
                     &self.style,
                     0,
-                    &mut self.tag_editor,
+                    // &mut self.tag_editor,
                     true,
                     &mut action
                 ));
@@ -239,7 +239,7 @@ impl App {
 
             if self.rule_editor.is_none() {
                 if ui.add(AddRuleWidget::new(&self.style)).clicked() {
-                    self.rule_editor = Some(RuleEditor::new(Rule::new(String::new(), true), RuleEditorMode::Create));
+                    self.rule_editor = Some(RuleEditor::new(Rule::new(String::new()), RuleEditorMode::Create));
                 }
             }
 

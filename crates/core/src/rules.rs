@@ -79,23 +79,35 @@ pub enum RuleAction {
 }
 
 #[derive(Deserialize, Serialize, Debug, Clone)]
+pub struct SubTag {
+    pub real: String,   // Full subfolder name
+    pub alias: String,  // Shortened text in filename
+}
+
+#[derive(Deserialize, Serialize, Debug, Clone)]
 pub struct Rule {
     pub name: String,
     pub enabled: bool,
     pub collapsed: bool,
     pub to: Option<PathBuf>,
-    pub tags: Vec<Tag>,
+    pub anchor: Option<Tag>,
+    pub sub_tags: Vec<SubTag>,
 }
 
 impl Rule {
-    pub fn new(name: String, enabled: bool) -> Self {
+    pub fn new(name: String) -> Self {
         Self {
             name,
-            enabled,
+            enabled: true,
             collapsed: false,
             to: None,
-            tags: vec![]
+            anchor: None,
+            sub_tags: vec![]
         }
+    }
+
+    pub fn get_sub_tag(&self, i: usize) -> Option<SubTag> {
+        self.sub_tags.get(i).cloned()
     }
 
     pub fn format_to(&self) -> String {
@@ -112,28 +124,32 @@ impl Rule {
         path.display().to_string()
     }
 
-    pub fn add_tag(&mut self, tag: Tag) {
-        self.tags.push(tag);
+    pub fn set_anchor(&mut self, tag: Tag) {
+        self.anchor.replace(tag);
     }
 
-    pub fn matches(&self, path: &PathBuf) -> Result<bool> {
-        let parts: Vec<&str> = path.to_str().context("Path contains non UTF-8 text")?.split("_").collect();
-        println!("parts: {:?}", parts);
-
-        if parts.len() != self.tags.len() {
-            return Ok(false);
-        }
-
-
-        for (tag, part) in self.tags.iter().zip(parts.iter()) {
-            println!("({}, {})", tag, part);
-            if !tag.matches(part) {
-                return Ok(false);
-            }
-        }
-
-        Ok(true)
+    pub fn add_sub_tag(&mut self, sub_tag: SubTag) {
+        self.sub_tags.push(sub_tag);
     }
+
+    // pub fn matches(&self, path: &PathBuf) -> Result<bool> {
+    //     let parts: Vec<&str> = path.to_str().context("Path contains non UTF-8 text")?.split("_").collect();
+    //     println!("parts: {:?}", parts);
+
+    //     if parts.len() != self.tags.len() {
+    //         return Ok(false);
+    //     }
+
+
+    //     for (tag, part) in self.tags.iter().zip(parts.iter()) {
+    //         println!("({}, {})", tag, part);
+    //         if !tag.matches(part) {
+    //             return Ok(false);
+    //         }
+    //     }
+
+    //     Ok(true)
+    // }
 }
 
 pub struct RuleHandler {
