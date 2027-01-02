@@ -1,4 +1,4 @@
-use eframe::egui::{Button, Color32, CornerRadius, Frame, Image, Margin, Rect, Response, RichText, Stroke, Ui, Vec2, Widget, include_image, pos2, vec2};
+use eframe::egui::{Button, Color32, CornerRadius, FontId, Frame, Image, Key::F, Margin, Rect, Response, RichText, Stroke, TextEdit, Ui, Vec2, Widget, include_image, pos2, vec2};
 
 const MAIN_GREEN: &str = "#007866";
 const HOVER_GRAY: &str = "#282828";
@@ -233,5 +233,45 @@ impl Widget for CollapseWidget {
         }.fit_to_exact_size(vec2(18.0, 18.0)).tint(ui.visuals().text_color());
 
         ui.add(image)
+    }
+}
+
+
+pub struct TextInput <'a> {
+    text: &'a mut String,
+    style: &'a Style
+}
+
+impl <'a> TextInput <'a> {
+    pub fn new(text: &'a mut String, style: &'a Style) -> Self {
+        TextInput {
+            text,
+            style
+        }
+    }
+
+    pub fn text(&self) -> String {
+        self.text.to_owned()
+    }
+}
+
+impl Widget for TextInput <'_> {
+    fn ui(self, ui: &mut Ui) -> Response {
+        ui.scope(|ui| {
+
+            let frame = Frame::NONE
+                .fill(Color32::from_gray(25))
+                .stroke(Stroke::new(1.0, self.style.stroke_color))
+                .corner_radius(self.style.corner_radius)
+                .inner_margin(Margin::symmetric(10, 6));
+
+            ui.add(
+                TextEdit::singleline(self.text)
+                    .hint_text("Enter Rule Name")
+                    .desired_width(200.0)
+                    .font(FontId::monospace(18.0))
+                    .frame(frame)
+            )
+        }).inner
     }
 }

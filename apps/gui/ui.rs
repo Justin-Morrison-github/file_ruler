@@ -147,13 +147,15 @@ impl App {
             for (rule_index, rule) in self.rule_handler.rules.iter_mut().enumerate() {
                 let mut action: Option<RuleAction> = None;
 
-                let editing = match &self.rule_editor {
-                    Some(editor) => editor.mode == RuleEditorMode::Edit(rule_index),
-                    None => false,
+                let (display_rule, editing) = match &mut self.rule_editor {
+                    Some(editor) if editor.mode == RuleEditorMode::Edit(rule_index) => {
+                        (&mut editor.draft, true)
+                    }
+                    _ => (&mut *rule, false),
                 };
 
                 ui.add(RuleWidget::new(
-                    rule,
+                    display_rule,
                     &mut self.file_dialog,
                     &self.style,
                     rule_index,

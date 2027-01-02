@@ -1,8 +1,8 @@
-use eframe::egui::{Align, CornerRadius, CursorIcon, Direction, Frame, Id, Layout, Modal, ModalResponse, Response, Sense, Separator, Ui, UiBuilder, Widget, vec2};
+use eframe::egui::{Align, Color32, CornerRadius, CursorIcon, Direction, FontId, Frame, Id, Layout, Margin, Modal, ModalResponse, Response, Sense, Separator, Stroke, TextEdit, Ui, UiBuilder, Widget, vec2};
 use egui_file_dialog::FileDialog;
 use organizer_core::rules::{Rule, RuleAction};
 
-use crate::{style::{CollapseDirection, CollapseWidget, DeleteButton, FolderRow, H1, H2, SimpleButton, Style}, tag::TagEditor};
+use crate::{style::{CollapseDirection, CollapseWidget, DeleteButton, FolderRow, H1, H2, SimpleButton, Style, TextInput}, tag::TagEditor};
 
 pub const RULE_WIDGET_HEIGHT: f32 = 120.0;
 
@@ -145,16 +145,18 @@ impl <'a> RuleWidget <'a> {
 
 impl Widget for RuleWidget<'_> {
     fn ui(self, ui: &mut Ui) -> Response {
-        let result = ui.scope_builder(UiBuilder::new().sense(Sense::click()), |ui| {
+        let collapsed = !self.editing && self.rule.collapsed;
+        let sense = if self.editing { Sense::hover() } else { Sense::click() };
+        let result = ui.scope_builder(UiBuilder::new().sense(sense), |ui| {
             ui.style_mut().interaction.selectable_labels = false;
 
-            let background = if ui.response().hovered() {
+            let background = if !self.editing && ui.response().hovered() {
                 self.style.hover_color
             } else {
                 self.style.rule_background
             };
             
-            let min_height = if self.rule.collapsed {
+            let min_height = if collapsed {
                 0.0
             } else {
                 RULE_WIDGET_HEIGHT
@@ -168,8 +170,8 @@ impl Widget for RuleWidget<'_> {
                     let spacing = ui.spacing().item_spacing.y;
                     ui.spacing_mut().item_spacing.y = 0.0;
 
-                    let header = ui.scope_builder(UiBuilder::new().sense(Sense::click()), |ui| {
-                        let background = if ui.response().hovered() {
+                    let header = ui.scope_builder(UiBuilder::new().sense(sense), |ui| {
+                        let background = if !self.editing && ui.response().hovered() {
                             self.style.hover_color
                         } else {
                             self.style.rule_background
@@ -181,12 +183,12 @@ impl Widget for RuleWidget<'_> {
                             .corner_radius(CornerRadius {
                                 nw: radius.nw.saturating_sub(1),
                                 ne: radius.ne.saturating_sub(1),
-                                sw: if self.rule.collapsed {
+                                sw: if collapsed {
                                     radius.sw.saturating_sub(1)
                                 } else {
                                     0
                                 },
-                                se: if self.rule.collapsed {
+                                se: if collapsed {
                                     radius.se.saturating_sub(1)
                                 } else {
                                     0
@@ -197,17 +199,33 @@ impl Widget for RuleWidget<'_> {
                             ui.horizontal(|ui| {
 
                                 if self.editing {
-                                    ui.text_edit_singleline(&mut self.rule.name);
+                                    let frame = Frame::NONE
+                                        .fill(Color32::from_gray(25))
+                                        .stroke(Stroke::new(1.0, self.style.stroke_color))
+                                        .corner_radius(self.style.corner_radius)
+                                        .inner_margin(Margin::symmetric(10, 6));
+
+
+                                    ui.add(
+                                        TextEdit::singleline(&mut self.rule.name)
+                                            .hint_text("Enter rule name...")
+                                            .desired_width(250.0)
+                                            .font(FontId::proportional(18.0))
+                                            .text_color(Color32::WHITE)
+                                            .frame(frame)
+                                    );
                                 } else {
                                     ui.add(H2::new(&self.rule.name));
                                 }
 
-                                let direction = if self.rule.collapsed {
-                                    CollapseDirection::Down
-                                } else {
-                                    CollapseDirection::Up
-                                };
-                                ui.add(CollapseWidget::new(direction));
+                                if !self.editing {
+                                    let direction = if collapsed {
+                                        CollapseDirection::Down
+                                    } else {
+                                        CollapseDirection::Up
+                                    };
+                                    ui.add(CollapseWidget::new(direction));
+                                }
 
                                 ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                                     let x = ui.checkbox(&mut self.rule.enabled, "Enabled");
@@ -216,7 +234,9 @@ impl Widget for RuleWidget<'_> {
                                     }
 
                                     if self.editing {
-                                        let save = ui.add(SimpleButton::new("Save", &self.style));
+                                        let enabled = !self.rule.name.is_empty();
+
+                                        let save = ui.add_enabled(enabled, SimpleButton::new("Save", &self.style));
                                         if save.clicked() {
                                             *self.action = Some(RuleAction::Save);
                                         }
@@ -242,7 +262,7 @@ impl Widget for RuleWidget<'_> {
                         }).inner
                     });
 
-                    if !self.rule.collapsed {
+                    if !collapsed {
                         ui.add(Separator::default().spacing(1.0));
                         ui.spacing_mut().item_spacing.y = spacing;
     
@@ -283,14 +303,14 @@ impl Widget for RuleWidget<'_> {
                     //     }
             
                     // });
-                    if header.response.clicked() {
-                        self.rule.collapsed = !self.rule.collapsed;
+                    if !self.editing {
+                        if header.response.clicked() {
+                            self.rule.collapsed = !collapsed;
+                        }
+                        header.response.on_hover_cursor(CursorIcon::PointingHand);
                     }
 
-                    header.response.on_hover_cursor(CursorIcon::PointingHand);
-
-                    let dirty = header.inner;
-                    dirty
+                    header.inner
                 }).inner
             }).inner
         });
@@ -301,7 +321,10 @@ impl Widget for RuleWidget<'_> {
             response.mark_changed();
         }
 
-        response.on_hover_cursor(CursorIcon::PointingHand)
-
+        if self.editing {
+            response
+        } else {
+            response.on_hover_cursor(CursorIcon::PointingHand)
+        }
     }
 }
