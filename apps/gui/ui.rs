@@ -1,7 +1,6 @@
 use std::fmt;
-use std::path::PathBuf;
 
-use eframe::egui::{self, Align, Button, CentralPanel, Layout, Margin, Panel, Response, RichText, Stroke, Ui, Widget, vec2};
+use eframe::egui::{self, Align, Button, CentralPanel, Color32, Layout, Margin, Panel, RichText, Stroke, Ui};
 use eframe::{App as EframeApp, Frame, Result as EframeResult, run_native};
 
 use organizer_core::rules::{Rule, RuleAction, RuleHandler};
@@ -12,7 +11,7 @@ use egui_file_dialog::FileDialog;
 use egui_extras::{Column, TableBuilder};
 
 use crate::rule::{AddRuleWidget, RuleEditor, RuleEditorMode, RuleWidget};
-use crate::style::{H1, H2, SimpleButton, Style};
+use crate::style::{H2, SimpleButton, Style};
 use crate::tag::TagEditor;
 
 mod style;
@@ -50,7 +49,6 @@ struct App {
     file_dialog: FileDialog,
     settings: Settings,
     style: Style,
-    nav_bar_collapsed: bool,
     history: History,
 }
 
@@ -67,47 +65,24 @@ impl App {
             history: History::new(&settings),
             settings,
             style: Style::default(),
-            nav_bar_collapsed: false,
         })
     }
 }
 
 impl App {
-    // fn header(ui: &mut Ui) {
-    //     Panel::top("header").show(ui, |ui| {
-    //         ui.horizontal(|ui| {
-    //             ui.heading("Test");
-    //             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-    //                 ui.label("Label");
-    //             })
-    //         })
-    //     });
-    // }
-
     fn nav_siderbar(&mut self, ui: &mut Ui) {
         let sidebar_frame = egui::Frame::side_top_panel(ui.style())
             .inner_margin(Margin::ZERO)
             .outer_margin(Margin::ZERO)
             .stroke(Stroke::NONE);
 
-        let sidebar_size = if self.nav_bar_collapsed {0.0} else {160.0};
-        let sidebar = Panel::left("sidebar").exact_size(sidebar_size).frame(sidebar_frame).show_separator_line(false).show(ui, |ui| {
+        let sidebar = Panel::left("sidebar").exact_size(160.0).frame(sidebar_frame).show_separator_line(false).show(ui, |ui| {
             ui.vertical(|ui| {
-                ui.horizontal(|ui| {
-                    ui.heading(if self.nav_bar_collapsed {"Nav"} else {"Navigation"});
-                    let collapse_text: &str = if self.nav_bar_collapsed {">>"} else {"<<"};
-                    let collapse = ui.button(collapse_text);
-                    if collapse.clicked() {
-                        self.nav_bar_collapsed = !self.nav_bar_collapsed;
-                    }
-                });
-
-                ui.separator();
                 ui.spacing_mut().item_spacing.y = 0.0;
 
                 for page in Page::ALL {
                     let selected = self.active_page == page;
-                    let mut button = Button::selectable(selected, page.to_string()).corner_radius(0).min_size(egui::vec2(ui.available_width(), 36.0));
+                    let mut button = Button::selectable(selected, RichText::new(page.to_string()).color(Color32::WHITE).size(18.0)).corner_radius(0).min_size(egui::vec2(ui.available_width(), 44.0));
 
                     if selected {
                         button = button.fill(self.style.main_color);
@@ -167,16 +142,6 @@ impl App {
 
     fn rules_page(&mut self, ui: &mut Ui) {
         ui.with_layout(Layout::top_down_justified(Align::LEFT), |ui| { 
-            ui.horizontal(|ui| {
-                if self.nav_bar_collapsed {
-                    if ui.button(">>").clicked() {
-                        self.nav_bar_collapsed = !self.nav_bar_collapsed;
-                    }
-                }
-    
-                ui.add(H1::new("Rules"));
-            });
-            
             let mut dirty = false;
 
             for (rule_index, rule) in self.rule_handler.rules.iter_mut().enumerate() {
@@ -295,15 +260,7 @@ impl App {
 
     fn history_page(&mut self, ui: &mut Ui) {
         ui.horizontal(|ui| {
-            if self.nav_bar_collapsed {
-                if ui.button(">>").clicked() {
-                    self.nav_bar_collapsed = !self.nav_bar_collapsed;
-                }
-            }
-             
             ui.vertical(|ui| {
-                ui.add(H1::new("History"));
-               
                 let undo = ui.add_visible(self.history.num_items_selected > 0,  SimpleButton::new("Undo", &self.style));
                 if undo.clicked() {
                     self.history.items.retain_mut(|item| {
@@ -378,16 +335,6 @@ impl App {
     }
 
     fn settings_page(&mut self, ui: &mut Ui) {
-        ui.horizontal(|ui| {
-            if self.nav_bar_collapsed {
-                if ui.button(">>").clicked() {
-                    self.nav_bar_collapsed = !self.nav_bar_collapsed;
-                }
-            }
-
-            ui.add(H1::new("Settings"));
-        });
-
         ui.horizontal(|ui: &mut Ui| {
             ui.label("Version");
             ui.label(self.settings.version.to_string());
